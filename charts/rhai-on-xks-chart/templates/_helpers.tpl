@@ -50,6 +50,18 @@ true
 {{- end -}}
 
 {{/*
+Check if ServiceAccount imagePullSecrets injection should run: either inline
+content is provided (the chart creates the Secrets) or an existing Secret is
+referenced by name (imagePullSecret.existingSecret, the caller manages the
+Secret objects; the chart only needs the name for the ServiceAccount patches).
+*/}}
+{{- define "rhai-on-xks-chart.imagePullSecretSAInjection" -}}
+{{- if or .Values.imagePullSecret.dockerConfigJson .Values.imagePullSecret.existingSecret -}}
+true
+{{- end -}}
+{{- end -}}
+
+{{/*
 Return the imagePullSecret name.
 */}}
 {{- define "rhai-on-xks-chart.imagePullSecretName" -}}

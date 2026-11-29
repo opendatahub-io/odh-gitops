@@ -338,5 +338,14 @@ imagePullSecret:
   name: rhai-pull-secret
   # Docker config JSON content (populated via --set-file)
   dockerConfigJson: ""
+  # Reference a pre-existing dockerconfigjson Secret (of the name above) in
+  # each target namespace instead of providing inline content. The chart then
+  # creates no Secret or Namespace objects; it only patches the
+  # operator-managed ServiceAccounts with imagePullSecrets, which need just
+  # the Secret's name. Use this when the Secret content is managed out of
+  # band (e.g. sealed/encrypted in Git) and cannot be passed as a render-time
+  # value. Requires the Secret to exist in every namespace that would
+  # otherwise receive one.
+  existingSecret: false
   # Namespaces created by dependency operators where pull secrets should be injected
   dependencyNamespaces: []
