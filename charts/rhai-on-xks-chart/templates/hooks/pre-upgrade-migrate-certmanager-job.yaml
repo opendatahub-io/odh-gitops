@@ -124,9 +124,13 @@ spec:
     spec:
       restartPolicy: Never
       serviceAccountName: rhai-pre-upgrade-migrate-certmanager
-      {{- if (include "rhai-on-xks-chart.imagePullSecretEnabled" .) }}
+      {{- if (include "rhai-on-xks-chart.imagePullSecretSAInjection" .) }}
       imagePullSecrets:
+        {{- if (include "rhai-on-xks-chart.imagePullSecretEnabled" .) }}
         - name: rhai-migrate-pull-secret
+        {{- else }}
+        - name: {{ include "rhai-on-xks-chart.imagePullSecretName" . }}
+        {{- end }}
       {{- end }}
       securityContext:
         runAsNonRoot: true
