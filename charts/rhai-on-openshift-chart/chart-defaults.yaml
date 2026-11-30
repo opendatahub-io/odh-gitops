@@ -17,12 +17,20 @@ components:
       rhoai:
         instancesNamespace: rhoai-model-registries
     dependencies: {}
-    dsc: {}
-  aigateway:
-    dependencies: {}
     dsc:
-      batchGateway: {}
-      modelsAsAService: {}
+      instancesNamespace: null
+      managementState: null
+  aigateway:
+    dependencies:
+      certManager: null
+      leaderWorkerSet: null
+      rhcl: null
+    dsc:
+      batchGateway:
+        managementState: null
+      managementState: null
+      modelsAsAService:
+        managementState: null
     modelsAsAService:
       gateway:
         annotations:
@@ -52,26 +60,35 @@ components:
           controllerName: openshift.io/gateway-controller/v1
   aipipelines:
     dependencies: {}
-    dsc: {}
+    dsc:
+      managementState: null
   dashboard:
     dependencies: {}
     dsc:
-      maasPortal: {}
-      standard: {}
+      maasPortal:
+        managementState: null
+      standard:
+        managementState: null
   data:
     dependencies: {}
     dsc:
-      dataRegistry: {}
-      featureStore: {}
+      dataRegistry:
+        managementState: null
+      featureStore:
+        managementState: null
   kserve:
     dependencies:
       certManager: true
       customMetricsAutoscaler: false
+      jobSet: null
       leaderWorkerSet: false
       rhcl: true
     dsc:
-      modelExpress: {}
-      nim: {}
+      managementState: null
+      modelExpress:
+        managementState: null
+      nim:
+        managementState: null
       rawDeploymentServiceConfig: Headless
     gateway:
       create: auto
@@ -104,21 +121,26 @@ components:
     dsc:
       defaultClusterQueueName: default
       defaultLocalQueueName: default
+      managementState: null
   mcplifecycleoperator:
     dependencies: {}
-    dsc: {}
+    dsc:
+      managementState: null
   mlflowoperator:
     dependencies: {}
-    dsc: {}
+    dsc:
+      managementState: null
   ogx:
     dependencies:
       nfd: true
       nvidiaGPUOperator: true
-    dsc: {}
+    dsc:
+      managementState: null
   ray:
     dependencies:
       certManager: true
-    dsc: {}
+    dsc:
+      managementState: null
   sparkoperator:
     dependencies: {}
     dsc:
@@ -127,7 +149,8 @@ components:
     dependencies:
       certManager: true
       jobSet: true
-    dsc: {}
+    dsc:
+      managementState: null
   trustyai:
     dependencies: {}
     dsc:
@@ -135,6 +158,7 @@ components:
         lmeval:
           permitCodeExecution: deny
           permitOnline: deny
+      managementState: null
   workbenches:
     defaults:
       odh:
@@ -143,7 +167,10 @@ components:
         workbenchNamespace: rhods-notebooks
     dependencies: {}
     dsc:
-      workbenchesV2: {}
+      managementState: null
+      workbenchNamespace: null
+      workbenchesV2:
+        managementState: null
 dependencies:
   agentSandbox:
     dependencies: {}
@@ -487,7 +514,10 @@ praxis-gateway:
           mountPath: /etc/praxis/validate-ca
           secretName: ""
         validateUrl: ""
-      bodyLimits: {}
+      bodyLimits:
+        maxBufferBytes: null
+        maxRequestBytes: null
+        maxResponseBytes: null
       gridServing:
         backendCAs: []
         configMapName: ""
@@ -523,11 +553,15 @@ praxis-gateway:
         - /v1/responses
         - /v1/conversations
       role: consumer
-      runtime: {}
+      runtime:
+        upstreamKeepalivePoolSize: null
       telemetry:
+        batchIntervalSecs: null
+        batchSize: null
         enabled: false
         environment: ""
         otlpEndpoint: ""
+        samplingRate: null
         serviceName: ""
         serviceVersion: ""
     source: byo
@@ -715,7 +749,10 @@ praxis-provider-gateway:
           mountPath: /etc/praxis/validate-ca
           secretName: ""
         validateUrl: ""
-      bodyLimits: {}
+      bodyLimits:
+        maxBufferBytes: null
+        maxRequestBytes: null
+        maxResponseBytes: null
       gridServing:
         backendCAs: []
         configMapName: ""
@@ -751,11 +788,15 @@ praxis-provider-gateway:
         - /v1/responses
         - /v1/conversations
       role: consumer
-      runtime: {}
+      runtime:
+        upstreamKeepalivePoolSize: null
       telemetry:
+        batchIntervalSecs: null
+        batchSize: null
         enabled: false
         environment: ""
         otlpEndpoint: ""
+        samplingRate: null
         serviceName: ""
         serviceVersion: ""
     source: byo
@@ -795,6 +836,7 @@ services:
     dsci:
       alerting: {}
       logs: {}
+      managementState: null
       metrics: {}
       traces: {}
       usageLogs: {}
@@ -804,5 +846,3 @@ tags:
 trustedCABundle:
   customCABundle: ""
   managementState: Managed
-
-
