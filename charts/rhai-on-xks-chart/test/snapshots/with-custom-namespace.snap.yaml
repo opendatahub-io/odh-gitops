@@ -4732,7 +4732,7 @@ spec:
       restartPolicy: Never
       serviceAccountName: rhai-pre-upgrade-migrate-certmanager
       imagePullSecrets:
-        - name: rhai-migrate-pull-secret
+        - name: rhai-pull-secret
       securityContext:
         runAsNonRoot: true
         seccompProfile:
