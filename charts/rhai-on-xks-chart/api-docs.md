@@ -104,6 +104,7 @@ RHAI on XKS Helm chart for non-OLM installation on non-OpenShift Kubernetes serv
 | hooks.resources.requests.memory | string | `"64Mi"` |  |
 | imagePullSecret.dependencyNamespaces | list | `[]` |  |
 | imagePullSecret.dockerConfigJson | string | `""` |  |
+| imagePullSecret.existingSecret | bool | `false` |  |
 | imagePullSecret.name | string | `"rhai-pull-secret"` |  |
 | installCRDs | bool | `true` |  |
 | labels | object | `{}` |  |
