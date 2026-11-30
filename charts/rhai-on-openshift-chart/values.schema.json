@@ -716,7 +716,7 @@
             },
             "modelsAsAService": {
               "type": "object",
-              "description": "Models as a Service sub-component (moved from kserve.modelsAsService in 3.5)",
+              "description": "MaaS sub-component (moved from kserve.modelsAsService in 3.5)",
               "properties": {
                 "managementState": {
                   "$ref": "#/definitions/defaultManagementState"
@@ -726,7 +726,7 @@
             },
             "batchGateway": {
               "type": "object",
-              "description": "Batch Gateway sub-component",
+              "description": "Batch Gateway sub-component. Null uses profile default.",
               "properties": {
                 "managementState": {
                   "$ref": "#/definitions/defaultManagementState"

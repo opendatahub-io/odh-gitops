@@ -131,10 +131,11 @@ components:
     dsc:
       # -- Management state for AI Gateway. Null uses profile default.
       managementState:
-      # -- Models as a Service sub-component (moved from kserve.modelsAsService in 3.5)
+      # -- MaaS sub-component (moved from kserve.modelsAsService in 3.5)
       modelsAsAService:
-        # -- Management state for Models as a Service. Null uses profile default.
+        # -- Management state for MaaS. Null uses profile default.
         managementState:
+      # -- Management state for Batch Gateway. Null uses profile default.
       batchGateway:
         managementState:
       # AI Grid sub-component (Grid operator and CRDs). Omitted from the DSC unless set,

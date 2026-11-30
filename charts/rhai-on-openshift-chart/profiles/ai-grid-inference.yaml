@@ -1,5 +1,5 @@
 # AI Grid inference profile - an AI Grid site that serves models to the grid
-# Enables KServe for model serving and AIGateway with only aiGrid (the Grid operator).
+# Enables KServe and AIGateway with only aiGrid (the Grid operator); Batch Gateway stays Removed.
 # MaaS and the dashboard stay Removed: callers reach this site's models through another
 # cluster's MaaS gateway. Grid enrollment runs on the grid hub; the provider
 # gateway runs locally so peers can dial this site's models directly.

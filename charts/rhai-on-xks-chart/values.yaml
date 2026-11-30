@@ -101,9 +101,9 @@ components:
         namespaces: {}
 
   aigateway:
-    # Enable operator-managed AIGateway module (includes Models as a Service)
+    # Enable the operator-managed AIGateway module. Batch Gateway is GA in RHOAI 3.6 and defaults to Managed.
     enabled: false
-    # AIGateway component CR spec — MaaS and Batch Gateway default to Removed.
+    # AIGateway component CR spec — MaaS defaults to Removed.
     spec:
       modelsAsAService:
         managementState: Removed
@@ -111,10 +111,10 @@ components:
       # AI Gateway operator supports AI Grid.
       aiGrid:
         managementState: Removed
-      # Batch Gateway lifecycle. Keep Removed until its RHAII release default is confirmed.
+      # Batch Gateway operator lifecycle.
       batchGateway:
-        managementState: Removed
-    # Models as a Service (MaaS) configuration
+        managementState: Managed
+    # MaaS configuration
     modelsAsAService:
       # MaaS gateway configuration
       gateway:

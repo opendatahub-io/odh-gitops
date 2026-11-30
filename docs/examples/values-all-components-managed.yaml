@@ -50,6 +50,8 @@ components:
       managementState: Managed
       modelsAsAService:
         managementState: Managed
+      batchGateway:
+        managementState: Managed
     # Gateway/GatewayClass create defaults to auto (created when modelsAsAService is Managed)
     modelsAsAService:
       gateway:

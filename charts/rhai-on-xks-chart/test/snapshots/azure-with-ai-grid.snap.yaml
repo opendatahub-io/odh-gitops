@@ -191,6 +191,16 @@ imagePullSecrets:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
+  name: llm-d-batch-gateway-operator
+  namespace: redhat-ods-applications
+imagePullSecrets:
+  - name: rhai-pull-secret
+
+---
+# Source: rhai-on-xks-chart/templates/pull-secret.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
   name: grid-operator
   namespace: redhat-ai-grid
 imagePullSecrets:
@@ -4316,7 +4326,7 @@ spec:
                 aiGrid:
                   managementState: Managed
                 batchGateway:
-                  managementState: Removed
+                  managementState: Managed
                 modelsAsAService:
                   managementState: Removed
               EOF

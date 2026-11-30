@@ -288,11 +288,11 @@
         },
         "aigateway": {
           "type": "object",
-          "description": "AIGateway module configuration (includes Models as a Service)",
+          "description": "AIGateway module configuration (includes MaaS and Batch Gateway)",
           "properties": {
             "enabled": {
               "type": "boolean",
-              "description": "Enable operator-managed AIGateway module (includes MaaS)",
+              "description": "Enable the operator-managed AIGateway module. Batch Gateway defaults to Managed.",
               "default": false
             },
             "spec": {
@@ -325,7 +325,7 @@
                     "managementState": {
                       "type": "string",
                       "enum": ["Managed", "Removed"],
-                      "default": "Removed"
+                      "default": "Managed"
                     }
                   }
                 }
@@ -333,7 +333,7 @@
             },
             "modelsAsAService": {
               "type": "object",
-              "description": "Models as a Service configuration",
+              "description": "MaaS configuration",
               "properties": {
                 "gateway": {
                   "type": "object",

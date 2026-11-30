@@ -178,7 +178,7 @@ spec:
       managementState: Managed
     aigateway:
       batchGateway:
-        managementState: Removed
+        managementState: Managed
       managementState: Managed
       modelsAsAService:
         managementState: Managed

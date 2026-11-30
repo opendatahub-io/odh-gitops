@@ -1,5 +1,5 @@
 # AI Grid profile - AI Grid multi-cluster routing only
-# Enables AIGateway with only aiGrid and its gateway.
+# Enables AIGateway with MaaS and aiGrid; Batch Gateway stays Removed.
 
 argocd:
   enabled: true

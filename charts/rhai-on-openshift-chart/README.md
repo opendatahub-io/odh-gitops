@@ -126,9 +126,9 @@ components:
                     inference-gateway-access: "true"
 ```
 
-### Enable Models as Service
+### Enable MaaS
 
-To enable Models as Service, set `components.aigateway.dsc.managementState` and
+To enable MaaS, set `components.aigateway.dsc.managementState` and
 `components.aigateway.dsc.modelsAsAService.managementState` to `Managed`.
 
 Gateway and GatewayClass are created automatically when MaaS is Managed
@@ -187,6 +187,20 @@ components:
                 mode: Terminate
 ```
 
+### Batch Gateway
+
+Batch Gateway is GA in RHOAI 3.6. The `maas` profile sets it to `Managed`, which installs the Batch Gateway operator; create an `LLMBatchGateway` CR and configure its backing services separately. The default and AI Grid-only profiles keep Batch Gateway `Removed`.
+
+To disable Batch Gateway in another profile, set:
+
+```yaml
+components:
+  aigateway:
+    dsc:
+      batchGateway:
+        managementState: Removed
+```
+
 ### AI Grid observability spoke
 
 The observability spoke requires ACM observability and an active data-science-collector.
@@ -228,16 +242,16 @@ Profiles provide preconfigured deployment types that set the right `managementSt
 |---------|-------------|--------------------|-----------------------------|
 | `default` | All components Removed (manual configuration) | None | None |
 | `rhaii` | RHAII inference/model-serving stack | kserve | certManager, leaderWorkerSet, rhcl |
-| `maas` | Models as a Service platform | aigateway (with `modelsAsAService`), kserve | certManager, rhcl |
-| `ai-grid-ingress` | AI Grid ingress site with MaaS, the `grid-gateway` consumer, and the observability spoke | aigateway (`modelsAsAService`, `aiGrid`) | certManager, leaderWorkerSet, rhcl |
-| `ai-grid-inference` | AI Grid inference site with the `grid-provider-gateway` provider: serves models to the grid, no MaaS | aigateway (aiGrid), kserve | certManager, rhcl, nfd, nvidiaGPUOperator |
-| `ai-grid-combined` | AI Grid site with MaaS, local model serving, and both Grid gateways | aigateway (`modelsAsAService`, `aiGrid`), kserve | certManager, leaderWorkerSet, rhcl, nfd, nvidiaGPUOperator |
+| `maas` | MaaS platform with Batch Gateway | aigateway (`modelsAsAService`, `batchGateway`), kserve | certManager, rhcl |
+| `ai-grid-ingress` | AI Grid ingress site with MaaS, the `grid-gateway` consumer, and the observability spoke | aigateway (`modelsAsAService`, `aiGrid`; Batch Gateway Removed) | certManager, leaderWorkerSet, rhcl |
+| `ai-grid-inference` | AI Grid inference site with the `grid-provider-gateway` provider: serves models to the grid, no MaaS | aigateway (`aiGrid`; Batch Gateway Removed), kserve | certManager, rhcl, nfd, nvidiaGPUOperator |
+| `ai-grid-combined` | AI Grid site with MaaS, local model serving, and both Grid gateways | aigateway (`modelsAsAService`, `aiGrid`; Batch Gateway Removed), kserve | certManager, leaderWorkerSet, rhcl, nfd, nvidiaGPUOperator |
 
 With ordinary chart defaults, the `maas` profile installs `certManager` and `rhcl` (through `kserve`) but not
 `leaderWorkerSet` — `aigateway`'s `null` dependency default for it is not activated. Enable it explicitly
 with `--set components.aigateway.dependencies.leaderWorkerSet=true`. The profile also requires Gateway
 listener configuration for both `aigateway` and `kserve` before it renders — see
-[Enable Models as Service](#enable-models-as-service) and [KServe Gateway](#kserve-gateway).
+[Enable MaaS](#enable-maas) and [KServe Gateway](#kserve-gateway).
 
 Profiles are defined as YAML files in the [`profiles/`](profiles/) directory. A profile can inherit bundled profiles with `extends: [base, overlay]`; parents merge left to right, the child's own values override its parents, and explicit user values override the whole profile chain. Inheritance uses the normal value merge rules: maps merge recursively, while arrays and scalars replace. See the [Contributing guide](../../CONTRIBUTING.md#adding-a-new-deploy-profile) for how to add new profiles.
 
@@ -378,7 +392,7 @@ High-level features that:
 | Component          | Description                        | Default State | Dependencies |
 |--------------------|------------------------------------|---------------|--------------|
 | `aiHub`            | AI Hub (Model Registry)            | Removed | - |
-| `aigateway`        | AI Gateway (Models as a Service)   | Removed | certManager, leaderWorkerSet, rhcl |
+| `aigateway`        | AI Gateway (MaaS)                  | Removed | certManager, leaderWorkerSet, rhcl |
 | `aipipelines`      | AI Pipelines                       | Removed | - |
 | `dashboard`        | Dashboard (structural: `standard`, `maasPortal`) | Removed | - |
 | `data`             | Data (structural: `featureStore`, `dataRegistry`) | Removed | - |

@@ -1,5 +1,5 @@
-# MaaS profile - Models as a Service platform
-# Enables AIGateway with modelsAsAService + KServe for inference.
+# MaaS profile - AI Gateway MaaS and Batch Gateway
+# Enables AIGateway with MaaS, Batch Gateway, and KServe for inference.
 # Dependencies auto-installed: cert-manager, leader-worker-set, RHCL/Kuadrant
 
 dependencies:
@@ -24,6 +24,8 @@ components:
     dsc:
       managementState: Managed
       modelsAsAService:
+        managementState: Managed
+      batchGateway:
         managementState: Managed
   kserve:
     dsc:

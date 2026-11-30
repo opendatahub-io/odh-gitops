@@ -214,7 +214,7 @@ components:
 
 ### MaaS Gateway
 
-MaaS is opt-in on xKS. Set `components.aigateway.spec.modelsAsAService.managementState` to `Managed` to deploy it; the chart creates a MaaS Gateway CR via a post-install hook. The same `allowedRoutes` configuration is **required**:
+MaaS is opt-in on xKS. Set `components.aigateway.spec.modelsAsAService.managementState` to `Managed` to deploy it; the chart creates a MaaS Gateway CR via a post-install hook. Enabling the AI Gateway module also manages Batch Gateway by default. Set `components.aigateway.spec.batchGateway.managementState` to `Removed` for a MaaS-only install. The same `allowedRoutes` configuration is **required**:
 
 ```yaml
 components:
@@ -237,25 +237,30 @@ When using `Selector`, the specified labels must be applied to each target names
 
 ### Batch Gateway
 
-AI Gateway can independently manage its subcomponents. Batch Gateway defaults to `Removed`. To install the Batch Gateway operator without enabling other subcomponents, set its `managementState` to `Managed`:
+Batch Gateway is GA in RHOAI 3.6, so it defaults to `Managed` when the AI Gateway module is enabled. The module itself remains disabled by default. Enable it to install the Batch Gateway operator:
 
 ```yaml
 components:
   aigateway:
     enabled: true
-    modelsAsAService:
-      gateway:
-        create: false
-    spec:
-      batchGateway:
-        managementState: Managed
 ```
 
-The chart creates the `Platform` and `AIGateway` resources. The AI Gateway operator deploys Batch Gateway using the release's digest-pinned related images. Backing services and workload resources must be configured separately.
+To keep Batch Gateway off while using the AI Gateway module, set `components.aigateway.spec.batchGateway.managementState` to `Removed`.
+
+The chart creates the `Platform` and `AIGateway` resources. The AI Gateway operator installs the Batch Gateway operator using the release's digest-pinned image. It does not create an `LLMBatchGateway` workload; create that CR and configure its backing services separately.
+
+For private workload images on xKS, set `spec.imagePullSecrets` on the `LLMBatchGateway` CR. When the chart provisions credentials, the Secret is named `rhai-pull-secret`; the CR and Secret must be in the same namespace:
+
+```yaml
+# LLMBatchGateway CR
+spec:
+  imagePullSecrets:
+    - name: rhai-pull-secret
+```
 
 ### AI Grid
 
-AI Grid is opt-in on xKS. Set `components.aigateway.spec.aiGrid.managementState` to `Managed` to install the Grid CRDs and `grid-operator`:
+AI Grid is opt-in on xKS. Set `components.aigateway.spec.aiGrid.managementState` to `Managed` to install the Grid CRDs and `grid-operator`. Batch Gateway is also Managed by default when the AI Gateway module is enabled; set its `managementState` to `Removed` for a Grid-only install:
 
 ```yaml
 components:

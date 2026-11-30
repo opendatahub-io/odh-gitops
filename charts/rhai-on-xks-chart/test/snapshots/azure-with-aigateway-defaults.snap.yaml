@@ -4075,7 +4075,7 @@ spec:
                 aiGrid:
                   managementState: Removed
                 batchGateway:
-                  managementState: Removed
+                  managementState: Managed
                 modelsAsAService:
                   managementState: Removed
               EOF
