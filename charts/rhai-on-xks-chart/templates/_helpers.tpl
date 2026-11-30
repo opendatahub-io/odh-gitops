@@ -41,10 +41,13 @@ blank lines.
 {{- end -}}
 
 {{/*
-Check if imagePullSecret is enabled (dockerConfigJson is provided).
+Check if imagePullSecret creation is enabled: inline content is provided
+AND no pre-existing Secret is referenced. imagePullSecret.existingSecret
+suppresses creation even when dockerConfigJson is also set, matching the
+documented contract ("the chart creates no Secret or Namespace objects").
 */}}
 {{- define "rhai-on-xks-chart.imagePullSecretEnabled" -}}
-{{- if .Values.imagePullSecret.dockerConfigJson -}}
+{{- if and .Values.imagePullSecret.dockerConfigJson (not .Values.imagePullSecret.existingSecret) -}}
 true
 {{- end -}}
 {{- end -}}

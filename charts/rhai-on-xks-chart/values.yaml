@@ -346,6 +346,14 @@ imagePullSecret:
   # band (e.g. sealed/encrypted in Git) and cannot be passed as a render-time
   # value. Requires the Secret to exist in every namespace that would
   # otherwise receive one.
+  #
+  # The name MUST remain the default "rhai-pull-secret": the dependency
+  # charts and the cloud controller manager hardcode it (see the const in
+  # values.schema.json).
+  #
+  # Setting existingSecret: true also suppresses Secret creation when
+  # dockerConfigJson is set: existingSecret takes precedence, matching the
+  # documented contract above.
   existingSecret: false
   # Namespaces created by dependency operators where pull secrets should be injected
   dependencyNamespaces: []
