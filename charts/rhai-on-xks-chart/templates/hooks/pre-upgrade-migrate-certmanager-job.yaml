@@ -1,4 +1,21 @@
 {{- if and .Values.enabled (index .Values "cert-manager-operator" "enabled") }}
+{{- if (include "rhai-on-xks-chart.imagePullSecretEnabled" .) }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: rhai-migrate-pull-secret
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "rhai-on-xks-chart.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-weight: "-1"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+type: kubernetes.io/dockerconfigjson
+data:
+  .dockerconfigjson: {{ .Values.imagePullSecret.dockerConfigJson | b64enc }}
+{{- end }}
+---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -109,7 +126,11 @@ spec:
       serviceAccountName: rhai-pre-upgrade-migrate-certmanager
       {{- if (include "rhai-on-xks-chart.imagePullSecretSAInjection" .) }}
       imagePullSecrets:
+        {{- if (include "rhai-on-xks-chart.imagePullSecretEnabled" .) }}
+        - name: rhai-migrate-pull-secret
+        {{- else }}
         - name: {{ include "rhai-on-xks-chart.imagePullSecretName" . }}
+        {{- end }}
       {{- end }}
       securityContext:
         runAsNonRoot: true

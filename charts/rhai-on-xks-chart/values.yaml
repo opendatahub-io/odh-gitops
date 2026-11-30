@@ -354,6 +354,23 @@ imagePullSecret:
   # Setting existingSecret: true also suppresses Secret creation when
   # dockerConfigJson is set: existingSecret takes precedence, matching the
   # documented contract above.
+  #
+  # NAMESPACE TABLE for existingSecret mode — pre-create the Secret (named
+  # rhai-pull-secret) in every namespace below that applies to your
+  # configuration. The list varies by provider and enabled components;
+  # `helm template` shows the exact set for your values.
+  #
+  # | Namespace                     | When needed                                    |
+  # |-------------------------------|------------------------------------------------|
+  # | release namespace             | Always                                         |
+  # | redhat-ods-operator           | Always                                         |
+  # | redhat-ods-applications       | kserve or aigateway enabled                    |
+  # | rhai-cloudmanager-system      | Any cloud provider enabled                     |
+  # | cert-manager-operator         | cert-manager-operator subchart enabled         |
+  # | cert-manager                  | cert-manager-operator subchart enabled         |
+  # | istio-system                  | sailOperator dependency managed                |
+  # | redhat-ai-gateway-infra       | aigateway + modelsAsAService Managed           |
+  # | provider-specific namespaces  | Depends on cloud provider and dependencies     |
   existingSecret: false
   # Namespaces created by dependency operators where pull secrets should be injected
   dependencyNamespaces: []
