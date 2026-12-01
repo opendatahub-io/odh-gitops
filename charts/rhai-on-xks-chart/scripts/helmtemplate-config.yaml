@@ -114,7 +114,7 @@ rules:
         value: '{{ ternary "false" "true" (index .Values "xks-gateway" "enabled") | quote }}'
       # Dashboard module follows components.dashboard.enabled (rhods-operator ships it disabled)
       - path: .spec.template.spec.containers[name=rhods-operator].env[name=RHAI_DISABLE_DASHBOARD_MODULE].value
-        value: '{{ ternary "false" "true" (.Values.components.dashboard.enabled | default false) | quote }}'
+        value: '{{ ternary "false" "true" (dig "dashboard" "enabled" false .Values.components) | quote }}'
       # Remove hardcoded kuberay operator image
       - action: delete
         path: .spec.template.spec.containers[name=rhods-operator].env[name=RELATED_IMAGE_*]

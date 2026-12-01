@@ -3733,6 +3733,13 @@ metadata:
     helm.sh/hook: pre-delete
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 rules:
+  # Component CR deletes skip CRDs that were never registered.
+  - apiGroups:
+      - apiextensions.k8s.io
+    resources:
+      - customresourcedefinitions
+    verbs:
+      - get
   - apiGroups:
       - components.platform.opendatahub.io
     resources:
@@ -4403,10 +4410,20 @@ spec:
             - -c
             - |
               set -euo pipefail
-              echo "Deleting Dashboard CR 'default-dashboard'..."
-              kubectl delete dashboard default-dashboard --ignore-not-found --timeout=300s
-              echo "Deleting Kserve CR 'default-kserve'..."
-              kubectl delete kserve default-kserve --ignore-not-found --timeout=300s
+              crd_name=$(kubectl get crd/dashboards.components.platform.opendatahub.io --ignore-not-found -o name)
+              if [[ -n "$crd_name" ]]; then
+                echo "Deleting Dashboard CR 'default-dashboard'..."
+                kubectl delete dashboards.components.platform.opendatahub.io/default-dashboard --ignore-not-found --timeout=300s
+              else
+                echo "Skipping Dashboard CR: CRD dashboards.components.platform.opendatahub.io is not installed."
+              fi
+              crd_name=$(kubectl get crd/kserves.components.platform.opendatahub.io --ignore-not-found -o name)
+              if [[ -n "$crd_name" ]]; then
+                echo "Deleting Kserve CR 'default-kserve'..."
+                kubectl delete kserves.components.platform.opendatahub.io/default-kserve --ignore-not-found --timeout=300s
+              else
+                echo "Skipping Kserve CR: CRD kserves.components.platform.opendatahub.io is not installed."
+              fi
               echo "Deleting Platform CR 'default'..."
               kubectl delete platform default --ignore-not-found --timeout=300s
               echo "Deleting AzureKubernetesEngine CR 'default-azurekubernetesengine'..."

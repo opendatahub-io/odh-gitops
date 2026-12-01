@@ -59,6 +59,15 @@ rules:
       - delete
   {{- end }}
   {{- end }}
+  {{- if include "rhai-on-xks-chart.enabledComponentCRs" . | fromJsonArray }}
+  # Component CR deletes skip CRDs that were never registered.
+  - apiGroups:
+      - apiextensions.k8s.io
+    resources:
+      - customresourcedefinitions
+    verbs:
+      - get
+  {{- end }}
   {{- $compRegistry := include "rhai-on-xks-chart.componentCRRegistry" . | fromYaml }}
   {{- range $name := keys $compRegistry | sortAlpha }}
     {{- $meta := index $compRegistry $name }}
