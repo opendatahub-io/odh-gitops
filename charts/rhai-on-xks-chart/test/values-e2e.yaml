@@ -1,5 +1,7 @@
 # Related image pins are refreshed from manifests-config.yaml (ODH) by update-bundle.sh.
 components:
+  dashboard:
+    enabled: true
   kserve:
     gateway:
       allowedRoutes:
