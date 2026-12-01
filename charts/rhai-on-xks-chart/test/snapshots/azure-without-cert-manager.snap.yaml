@@ -3172,6 +3172,9 @@ rules:
   - apiGroups: [components.platform.opendatahub.io]
     resources: [aigateways]
     verbs: [get, list, watch, delete]
+  - apiGroups: [components.platform.opendatahub.io]
+    resources: [dashboards]
+    verbs: [get, list, watch, delete]
 
 ---
 # Source: rhai-on-xks-chart/templates/hooks/post-install-crs-rbac.yaml
@@ -3388,6 +3391,8 @@ spec:
               spec:
                 modules:
                   aigateway:
+                    managementState: Removed
+                  dashboard:
                     managementState: Removed
                   kserve:
                     managementState: Managed
@@ -3751,6 +3756,18 @@ spec:
                   kubectl delete aigateways/default-aigateway --ignore-not-found --timeout=300s
                 elif [[ -n "$cr_labels" ]]; then
                   echo "Skipping disabled AIGateway CR: not managed by this chart."
+                fi
+              fi
+              crd_name=$(kubectl get crd/dashboards.components.platform.opendatahub.io --ignore-not-found -o name)
+              if [[ -n "$crd_name" ]]; then
+                cr_labels=$(kubectl get dashboards/default-dashboard --ignore-not-found \
+                  -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}{"|"}{.metadata.labels.helm\.sh/chart}')
+                # Match the chart name across versions so upgrades can clean up older CRs.
+                if [[ "$cr_labels" == "Helm|rhai-on-xks-chart-"* ]]; then
+                  echo "Deleting disabled Dashboard CR..."
+                  kubectl delete dashboards/default-dashboard --ignore-not-found --timeout=300s
+                elif [[ -n "$cr_labels" ]]; then
+                  echo "Skipping disabled Dashboard CR: not managed by this chart."
                 fi
               fi
               echo "Disabled component cleanup complete."

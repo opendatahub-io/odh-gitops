@@ -33,6 +33,12 @@ aigateway:
   resourceSingular: aigateway
   crName: default-aigateway
   apiGroup: components.platform.opendatahub.io
+dashboard:
+  kind: Dashboard
+  resource: dashboards
+  resourceSingular: dashboard
+  crName: default-dashboard
+  apiGroup: components.platform.opendatahub.io
 kserve:
   kind: Kserve
   resource: kserves
@@ -50,6 +56,8 @@ To add a new module: add an entry here. All templates update automatically.
 {{- define "rhai-on-xks-chart.moduleCRRegistry" -}}
 aigateway:
   platformModuleKey: aigateway
+dashboard:
+  platformModuleKey: dashboard
 kserve:
   platformModuleKey: kserve
 {{- end -}}
