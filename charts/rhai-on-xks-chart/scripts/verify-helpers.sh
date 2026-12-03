@@ -339,9 +339,21 @@ assert_no_stuck_istiorevision() {
 
 # ─── Gateway helpers ────────────────────────────────────────────────────────
 
+# Kind nodes report a "kind://" providerID.
+is_kind_cluster() {
+  local provider_id
+  provider_id=$(kubectl get nodes -o jsonpath='{.items[0].spec.providerID}' 2>/dev/null) || return 1
+  [[ "$provider_id" == kind://* ]]
+}
+
 # Kind has no external IdP; kube-auth-proxy reads the in-cluster OIDC discovery endpoints anonymously.
+# Managed clusters (AKS, EKS, CoreWeave) already publish them, so the binding is only created on Kind.
 allow_service_account_issuer_discovery() {
-  log "Allowing anonymous reads of the Kubernetes service-account issuer discovery endpoints"
+  if ! is_kind_cluster; then
+    log "Not a Kind cluster; leaving service-account issuer discovery RBAC unchanged"
+    return 0
+  fi
+  log "Allowing anonymous reads of the Kubernetes service-account issuer discovery endpoints (Kind)"
   kubectl create clusterrolebinding "$GATEWAY_DISCOVERY_BINDING" \
     --clusterrole=system:service-account-issuer-discovery \
     --group=system:unauthenticated \
@@ -417,9 +429,18 @@ assert_gateway_configured_resources() {
 # ─── Dashboard helpers ──────────────────────────────────────────────────────
 
 # Prints the release's effective components.dashboard.enabled ("true" or "false").
+# Returns non-zero (message on stderr) if the values cannot be read or parsed, so an error is never read as "false".
 release_dashboard_enabled() {
-  helm get values "$RELEASE_NAME" -n "$NAMESPACE" --all -o json 2>/dev/null \
-    | jq -r '.components.dashboard.enabled // false' 2>/dev/null || echo "false"
+  local values enabled
+  if ! values=$(helm get values "$RELEASE_NAME" -n "$NAMESPACE" --all -o json); then
+    fail "Could not read the values of release '${RELEASE_NAME}' in '${NAMESPACE}'" >&2
+    return 1
+  fi
+  if ! enabled=$(jq -er '.components.dashboard.enabled // false | tostring' <<< "$values"); then
+    fail "Could not parse components.dashboard.enabled from release '${RELEASE_NAME}'" >&2
+    return 1
+  fi
+  echo "$enabled"
 }
 
 assert_operator_dashboard_module_state() {
