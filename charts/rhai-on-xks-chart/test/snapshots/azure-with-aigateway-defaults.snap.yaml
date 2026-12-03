@@ -3595,6 +3595,21 @@ metadata:
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 
 ---
+# Source: rhai-on-xks-chart/templates/hooks/pre-upgrade-delete-crs-job.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rhai-pre-upgrade-delete-crs
+  namespace: default
+  labels:
+    helm.sh/chart: HELM_CHART_VERSION_REDACTED
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-weight: "-3"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+
+---
 # Source: rhai-on-xks-chart/templates/hooks/pre-upgrade-migrate-certmanager-job.yaml
 apiVersion: v1
 kind: ServiceAccount
@@ -3718,6 +3733,13 @@ metadata:
     helm.sh/hook: pre-delete
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 rules:
+  # Component CR deletes skip CRDs that were never registered.
+  - apiGroups:
+      - apiextensions.k8s.io
+    resources:
+      - customresourcedefinitions
+    verbs:
+      - get
   - apiGroups:
       - components.platform.opendatahub.io
     resources:
@@ -3756,6 +3778,27 @@ rules:
       - list
       - watch
       - delete
+
+---
+# Source: rhai-on-xks-chart/templates/hooks/pre-upgrade-delete-crs-job.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: rhai-pre-upgrade-delete-crs
+  labels:
+    helm.sh/chart: HELM_CHART_VERSION_REDACTED
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-weight: "-3"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+rules:
+  - apiGroups: [apiextensions.k8s.io]
+    resources: [customresourcedefinitions]
+    verbs: [get]
+  - apiGroups: [components.platform.opendatahub.io]
+    resources: [dashboards]
+    verbs: [get, list, watch, delete]
 
 ---
 # Source: rhai-on-xks-chart/templates/hooks/pre-upgrade-migrate-certmanager-job.yaml
@@ -3858,6 +3901,28 @@ subjects:
   - kind: ServiceAccount
     name: rhai-pre-delete-hook
     namespace: default
+
+---
+# Source: rhai-on-xks-chart/templates/hooks/pre-upgrade-delete-crs-job.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: rhai-pre-upgrade-delete-crs
+  labels:
+    helm.sh/chart: HELM_CHART_VERSION_REDACTED
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-weight: "-3"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+subjects:
+  - kind: ServiceAccount
+    name: rhai-pre-upgrade-delete-crs
+    namespace: default
+roleRef:
+  kind: ClusterRole
+  name: rhai-pre-upgrade-delete-crs
+  apiGroup: rbac.authorization.k8s.io
 
 ---
 # Source: rhai-on-xks-chart/templates/hooks/pre-upgrade-migrate-certmanager-job.yaml
@@ -4033,6 +4098,8 @@ spec:
                 modules:
                   aigateway:
                     managementState: Managed
+                  dashboard:
+                    managementState: Removed
                   kserve:
                     managementState: Managed
               EOF
@@ -4349,16 +4416,91 @@ spec:
             - -c
             - |
               set -euo pipefail
-              echo "Deleting AIGateway CR 'default-aigateway'..."
-              kubectl delete aigateway default-aigateway --ignore-not-found --timeout=300s
-              echo "Deleting Kserve CR 'default-kserve'..."
-              kubectl delete kserve default-kserve --ignore-not-found --timeout=300s
+              crd_name=$(kubectl get crd/aigateways.components.platform.opendatahub.io --ignore-not-found -o name)
+              if [[ -n "$crd_name" ]]; then
+                echo "Deleting AIGateway CR 'default-aigateway'..."
+                kubectl delete aigateways.components.platform.opendatahub.io/default-aigateway --ignore-not-found --timeout=300s
+              else
+                echo "Skipping AIGateway CR: CRD aigateways.components.platform.opendatahub.io is not installed."
+              fi
+              crd_name=$(kubectl get crd/kserves.components.platform.opendatahub.io --ignore-not-found -o name)
+              if [[ -n "$crd_name" ]]; then
+                echo "Deleting Kserve CR 'default-kserve'..."
+                kubectl delete kserves.components.platform.opendatahub.io/default-kserve --ignore-not-found --timeout=300s
+              else
+                echo "Skipping Kserve CR: CRD kserves.components.platform.opendatahub.io is not installed."
+              fi
               echo "Deleting Platform CR 'default'..."
               kubectl delete platform default --ignore-not-found --timeout=300s
               echo "Deleting AzureKubernetesEngine CR 'default-azurekubernetesengine'..."
               kubectl delete azurekubernetesengine default-azurekubernetesengine --ignore-not-found --timeout=300s
               echo "Done."
 
+---
+# Source: rhai-on-xks-chart/templates/hooks/pre-upgrade-delete-crs-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rhai-pre-upgrade-delete-crs
+  namespace: default
+  labels:
+    helm.sh/chart: HELM_CHART_VERSION_REDACTED
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-weight: "-2"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  activeDeadlineSeconds: 600
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: HELM_CHART_VERSION_REDACTED
+        app.kubernetes.io/managed-by: Helm
+    spec:
+      restartPolicy: Never
+      serviceAccountName: rhai-pre-upgrade-delete-crs
+      imagePullSecrets:
+        - name: rhai-pull-secret
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: delete-crs
+          image: "registry.redhat.io/openshift4/ose-cli-rhel9:v4.20@sha256:11d63d113e970c5e219e721cee81ad6bd271971e04a024c45f38f699d5354573"
+          resources:
+            limits:
+              cpu: 200m
+              memory: 512Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            runAsUser: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          command:
+            - /bin/bash
+            - -c
+            - |
+              set -euo pipefail
+              crd_name=$(kubectl get crd/dashboards.components.platform.opendatahub.io --ignore-not-found -o name)
+              if [[ -n "$crd_name" ]]; then
+                cr_labels=$(kubectl get dashboards/default-dashboard --ignore-not-found \
+                  -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}{"|"}{.metadata.labels.helm\.sh/chart}')
+                # Match the chart name across versions so upgrades can clean up older CRs.
+                if [[ "$cr_labels" == "Helm|rhai-on-xks-chart-"* ]]; then
+                  echo "Deleting disabled Dashboard CR..."
+                  kubectl delete dashboards/default-dashboard --ignore-not-found --timeout=300s
+                elif [[ -n "$cr_labels" ]]; then
+                  echo "Skipping disabled Dashboard CR: not managed by this chart."
+                fi
+              fi
+              echo "Disabled component cleanup complete."
 ---
 # Source: rhai-on-xks-chart/templates/hooks/pre-upgrade-migrate-certmanager-job.yaml
 apiVersion: batch/v1

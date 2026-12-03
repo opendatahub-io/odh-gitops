@@ -2,7 +2,7 @@
 {{- $registry := include "rhai-on-xks-chart.componentCRRegistry" . | fromYaml }}
 {{- $disabled := dict }}
 {{- range $name, $meta := $registry }}
-  {{- if not (index $.Values.components $name).enabled }}
+  {{- if not (index $.Values.components $name | default dict).enabled }}
     {{- $_ := set $disabled $name $meta }}
   {{- end }}
 {{- end }}

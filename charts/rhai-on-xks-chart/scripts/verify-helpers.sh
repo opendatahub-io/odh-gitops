@@ -56,6 +56,14 @@ GATEWAY_CONFIG_CRD="gatewayconfigs.services.platform.opendatahub.io"
 GATEWAY_CONFIG_NAME="default-gateway"
 GATEWAY_NS="rh-ai-gateway"
 GATEWAY_OIDC_SECRET_NAME="oidc-client-secret"
+GATEWAY_DISCOVERY_BINDING="rhai-xks-e2e-service-account-issuer-discovery"
+
+APPS_NS="redhat-ods-applications"
+DASHBOARD_CRD="dashboards.components.platform.opendatahub.io"
+DASHBOARD_CR_NAME="default-dashboard"
+# Deployed by the RHAI operator's dashboard module, and by the dashboard-operator on xKS.
+DASHBOARD_OPERATOR_DEPLOYMENT="dashboard-operator"
+DASHBOARD_XKS_RESOURCE="rhaii-dashboard"
 
 # ─── Colors ─────────────────────────────────────────────────────────────────
 
@@ -331,6 +339,31 @@ assert_no_stuck_istiorevision() {
 
 # ─── Gateway helpers ────────────────────────────────────────────────────────
 
+# Kind nodes report a "kind://" providerID.
+is_kind_cluster() {
+  local provider_id
+  provider_id=$(kubectl get nodes -o jsonpath='{.items[0].spec.providerID}' 2>/dev/null) || return 1
+  [[ "$provider_id" == kind://* ]]
+}
+
+# Kind has no external IdP; kube-auth-proxy reads the in-cluster OIDC discovery endpoints anonymously.
+# Managed clusters (AKS, EKS, CoreWeave) already publish them, so the binding is only created on Kind.
+allow_service_account_issuer_discovery() {
+  if ! is_kind_cluster; then
+    log "Not a Kind cluster; leaving service-account issuer discovery RBAC unchanged"
+    return 0
+  fi
+  log "Allowing anonymous reads of the Kubernetes service-account issuer discovery endpoints (Kind)"
+  kubectl create clusterrolebinding "$GATEWAY_DISCOVERY_BINDING" \
+    --clusterrole=system:service-account-issuer-discovery \
+    --group=system:unauthenticated \
+    --dry-run=client -o yaml | kubectl apply -f -
+}
+
+remove_service_account_issuer_discovery() {
+  kubectl delete clusterrolebinding "$GATEWAY_DISCOVERY_BINDING" --ignore-not-found >/dev/null 2>&1 || true
+}
+
 operator_gateway_service_value() {
   kubectl get deployment rhai-operator -n redhat-ods-operator \
     -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="RHAI_DISABLE_GATEWAY_SERVICE")].value}' 2>/dev/null
@@ -391,6 +424,65 @@ assert_gateway_configured_resources() {
 
   assert_exists "OIDC client secret" "secret/${GATEWAY_OIDC_SECRET_NAME}" -n "${GATEWAY_NS}"
   wait_for_cr_ready "${GATEWAY_CONFIG_CRD}" "${GATEWAY_CONFIG_NAME}" "GatewayConfig '${GATEWAY_CONFIG_NAME}'"
+}
+
+# ─── Dashboard helpers ──────────────────────────────────────────────────────
+
+# Prints the release's effective components.dashboard.enabled ("true" or "false").
+# Returns non-zero (message on stderr) if the values cannot be read or parsed, so an error is never read as "false".
+release_dashboard_enabled() {
+  local values enabled
+  if ! values=$(helm get values "$RELEASE_NAME" -n "$NAMESPACE" --all -o json); then
+    fail "Could not read the values of release '${RELEASE_NAME}' in '${NAMESPACE}'" >&2
+    return 1
+  fi
+  if ! enabled=$(jq -er '.components.dashboard.enabled // false | tostring' <<< "$values"); then
+    fail "Could not parse components.dashboard.enabled from release '${RELEASE_NAME}'" >&2
+    return 1
+  fi
+  echo "$enabled"
+}
+
+assert_operator_dashboard_module_state() {
+  local expected="$1"
+  local value
+  value=$(kubectl get deployment rhai-operator -n redhat-ods-operator \
+    -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="RHAI_DISABLE_DASHBOARD_MODULE")].value}' 2>/dev/null)
+  if [[ "$value" == "$expected" ]]; then
+    pass "RHAI_DISABLE_DASHBOARD_MODULE=${expected} on the RHAI operator"
+  else
+    fail "Expected RHAI_DISABLE_DASHBOARD_MODULE=${expected}, got '${value:-<unset>}'"
+  fi
+}
+
+assert_platform_module_state() {
+  local module="$1"
+  local expected="$2"
+  local state
+  state=$(kubectl get platforms.config.opendatahub.io default \
+    -o jsonpath="{.spec.modules.${module}.managementState}" 2>/dev/null)
+  if [[ "$state" == "$expected" ]]; then
+    pass "Platform 'default' module ${module} is ${expected}"
+  else
+    fail "Platform 'default' module ${module}: expected ${expected}, got '${state:-<unset>}'"
+  fi
+}
+
+assert_httproute_accepted() {
+  local name="$1"
+  local ns="$2"
+  check_accepted() {
+    local statuses
+    statuses=$(kubectl get httproute "$name" -n "$ns" \
+      -o jsonpath='{range .status.parents[*]}{range .conditions[?(@.type=="Accepted")]}{.status}{"\n"}{end}{end}' 2>/dev/null)
+    [[ -n "$statuses" ]] && ! grep -qvx "True" <<< "$statuses"
+  }
+  if wait_for "HTTPRoute ${name} in ${ns} to be Accepted" check_accepted; then
+    pass "HTTPRoute '${name}' in '${ns}' is Accepted"
+  else
+    fail "HTTPRoute '${name}' in '${ns}' was not Accepted within ${TIMEOUT}s"
+    kubectl get httproute "$name" -n "$ns" -o yaml 2>/dev/null || true
+  fi
 }
 
 # ─── Helm helpers ───────────────────────────────────────────────────────────

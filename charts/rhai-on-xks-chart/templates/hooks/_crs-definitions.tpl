@@ -33,6 +33,12 @@ aigateway:
   resourceSingular: aigateway
   crName: default-aigateway
   apiGroup: components.platform.opendatahub.io
+dashboard:
+  kind: Dashboard
+  resource: dashboards
+  resourceSingular: dashboard
+  crName: default-dashboard
+  apiGroup: components.platform.opendatahub.io
 kserve:
   kind: Kserve
   resource: kserves
@@ -50,6 +56,8 @@ To add a new module: add an entry here. All templates update automatically.
 {{- define "rhai-on-xks-chart.moduleCRRegistry" -}}
 aigateway:
   platformModuleKey: aigateway
+dashboard:
+  platformModuleKey: dashboard
 kserve:
   platformModuleKey: kserve
 {{- end -}}
@@ -293,8 +301,13 @@ Include with: {{- include "rhai-on-xks-chart.componentDeleteCommands" . | ninden
   {{- $meta := index $compRegistry $name }}
   {{- $compVals := index $.Values.components $name | default dict }}
   {{- if $compVals.enabled }}
-echo "Deleting {{ index $meta "kind" }} CR '{{ index $meta "crName" }}'..."
-kubectl delete {{ index $meta "resourceSingular" }} {{ index $meta "crName" }} --ignore-not-found --timeout=300s
+crd_name=$(kubectl get crd/{{ index $meta "resource" }}.{{ index $meta "apiGroup" }} --ignore-not-found -o name)
+if [[ -n "$crd_name" ]]; then
+  echo "Deleting {{ index $meta "kind" }} CR '{{ index $meta "crName" }}'..."
+  kubectl delete {{ index $meta "resource" }}.{{ index $meta "apiGroup" }}/{{ index $meta "crName" }} --ignore-not-found --timeout=300s
+else
+  echo "Skipping {{ index $meta "kind" }} CR: CRD {{ index $meta "resource" }}.{{ index $meta "apiGroup" }} is not installed."
+fi
   {{- end }}
 {{- end }}
 {{- end -}}
