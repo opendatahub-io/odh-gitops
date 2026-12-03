@@ -336,10 +336,9 @@ test_7_xks_gateway_lifecycle() {
 test_8_dashboard_lifecycle() {
   ensure_deployed || return 1
 
-  if [[ "$(release_dashboard_enabled)" != "true" ]]; then
-    warn "components.dashboard.enabled is not true for this release; skipping the dashboard test"
-    return 0
-  fi
+  # The test sets the dashboard Managed itself and puts the release's original value back at the end.
+  local original_enabled
+  original_enabled=$(release_dashboard_enabled) || return 1
 
   # On xKS the Dashboard is Available only once its HTTPRoute is accepted by the rh-ai-gateway Gateway,
   # which the opt-in xks-gateway subchart provisions.
@@ -351,8 +350,8 @@ test_8_dashboard_lifecycle() {
   allow_service_account_issuer_discovery || return 1
   trap "remove_service_account_issuer_discovery; trap - RETURN EXIT" RETURN EXIT
 
-  log "Deploying with the dashboard and xks-gateway enabled"
-  helm_deploy -f "$gateway_values" || return 1
+  log "Deploying with the dashboard (Managed) and xks-gateway enabled"
+  helm_deploy -f "$gateway_values" --set components.dashboard.enabled=true || return 1
   wait_ke_ready || return 1
 
   assert_operator_dashboard_module_state "false"
@@ -376,10 +375,14 @@ test_8_dashboard_lifecycle() {
   assert_platform_module_state "dashboard" "Removed"
   assert_not_exists "Dashboard Deployment '${DASHBOARD_XKS_RESOURCE}'" "deployment/${DASHBOARD_XKS_RESOURCE}" -n "$APPS_NS"
 
-  log "Restoring the default values (dashboard on, xks-gateway off)"
-  helm_deploy || return 1
+  log "Restoring the release values (dashboard enabled=${original_enabled}, xks-gateway off)"
+  helm_deploy --set "components.dashboard.enabled=${original_enabled}" || return 1
   wait_ke_ready || return 1
-  assert_exists "Dashboard '${DASHBOARD_CR_NAME}' restored" "${DASHBOARD_CRD}/${DASHBOARD_CR_NAME}"
+  if [[ "$original_enabled" == "true" ]]; then
+    assert_exists "Dashboard '${DASHBOARD_CR_NAME}' restored" "${DASHBOARD_CRD}/${DASHBOARD_CR_NAME}"
+  else
+    assert_not_exists "Dashboard '${DASHBOARD_CR_NAME}'" "${DASHBOARD_CRD}/${DASHBOARD_CR_NAME}"
+  fi
 }
 
 # ─── Test 5: Uninstall lifecycle ────────────────────────────────────────────
