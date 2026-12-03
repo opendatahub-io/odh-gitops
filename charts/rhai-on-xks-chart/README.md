@@ -35,7 +35,9 @@ This chart installs the RHAI operator and its cloud manager components. Exactly 
 - Pull secret for `registry.redhat.io` (see [Pull Secrets](#pull-secrets) below)
 - For platform auth gateway: the `xks-gateway` subchart is included as an optional dependency
   (disabled by default). Set `xks-gateway.enabled=true`, along with `xks-gateway.gateway.domain`
-  and OIDC values, to create gateway resources.
+  and OIDC values, to create gateway resources. See the
+  [AKS deployment guide](../../docs/xks-gateway-aks.md) for the validated end-to-end path,
+  or the [shared deployment guide](../../docs/xks-gateway-deployment.md).
 
 ## Pull Secrets
 
@@ -127,8 +129,12 @@ This is separate from the KServe **inference gateway** below.
 | | Inference gateway | Platform auth gateway |
 |---|---|---|
 | Chart values | `gateway.hostname`, `gateway.tls` | `xks-gateway.gateway.*` (subchart) |
-| Gateway CR | `inference-gateway` (apps namespace) | `default-gateway` (cluster-scoped, reconciled in `rh-ai-gateway`) |
+| Primary resource | Gateway CR `inference-gateway` (apps namespace) | GatewayConfig CR `default-gateway` (cluster-scoped; the operator creates the Gateway `rh-ai-gateway` in `rh-ai-gateway`) |
 | Purpose | KServe model inference HTTPRoutes | OIDC auth proxy + platform ingress (`kube-auth-proxy`) |
+
+For a full deployment walkthrough, see the
+[AKS deployment guide](../../docs/xks-gateway-aks.md) (validated with Microsoft Entra ID)
+or the [shared deployment guide](../../docs/xks-gateway-deployment.md).
 
 The `xks-gateway` subchart is included as an optional dependency (disabled by default). To enable the auth gateway, set these values:
 
