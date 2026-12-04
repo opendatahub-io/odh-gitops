@@ -29,7 +29,10 @@ charts:
         setJsonFlags:
           - >-
             dependencies.nvidiaGPUOperator.config={"spec":{"dcgmExporter":{"enabled":true},"dcgm":{"enabled":true}},
-            "eccMetricsBaseCSV":"DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.\nDCGM_FI_DEV_ECC_SBE_VOL_TOTAL, counter, Corrected volatile ECC errors."}
+            "eccMetricsBaseCSV":"  DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.\nDCGM_FI_DEV_ECC_SBE_VOL_TOTAL, counter, Corrected volatile ECC errors."}
+          - >-
+            dependencies.nvidiaGPUOperator.config.spec.dcgmExporter.env=[{"name":"DCGM_EXPORTER_COLLECTORS",
+            "value":"/etc/dcgm-exporter/dcgm-metrics.csv"},{"name":"DCGM_EXPORTER_INTERVAL","value":"30000"}]
 
       - name: nvidia-native-ecc-reject-external-config
         expectFail: true
@@ -41,6 +44,28 @@ charts:
           - >-
             dependencies.nvidiaGPUOperator.config={"spec":{"dcgmExporter":{"enabled":true,"config":{"name":"external-metrics"}}},
             "eccMetricsBaseCSV":"DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature."}
+
+      - name: nvidia-native-ecc-reject-collector-file-override
+        expectFail: true
+        expectMessage: "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with DCGM_EXPORTER_COLLECTORS"
+        setFlags:
+          - skipCrdCheck=true
+          - dependencies.nvidiaGPUOperator.enabled=true
+        setJsonFlags:
+          - >-
+            dependencies.nvidiaGPUOperator.config={"eccMetricsBaseCSV":"DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.",
+            "spec":{"dcgmExporter":{"env":[{"name":"DCGM_EXPORTER_COLLECTORS","value":"/etc/dcgm-exporter/default-counters.csv"}]}}}
+
+      - name: nvidia-native-ecc-reject-configmap-data-override
+        expectFail: true
+        expectMessage: "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with DCGM_EXPORTER_CONFIGMAP_DATA"
+        setFlags:
+          - skipCrdCheck=true
+          - dependencies.nvidiaGPUOperator.enabled=true
+        setJsonFlags:
+          - >-
+            dependencies.nvidiaGPUOperator.config={"eccMetricsBaseCSV":"DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.",
+            "spec":{"dcgmExporter":{"env":[{"name":"DCGM_EXPORTER_CONFIGMAP_DATA","value":"nvidia-gpu-operator:other-metrics"}]}}}
 
       - name: skip-crd-check-odh
         setFlags:

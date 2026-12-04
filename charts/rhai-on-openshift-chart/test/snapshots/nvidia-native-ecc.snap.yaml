@@ -39,14 +39,14 @@ metadata:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: rhoai-dcgm-ecc-f9276782d4dc
+  name: rhoai-dcgm-ecc-623dfbf28b57
   namespace: nvidia-gpu-operator
   labels:
     helm.sh/chart: HELM_CHART_VERSION_REDACTED
     app.kubernetes.io/managed-by: Helm
 data:
-  dcgm-metrics.csv: |-
-    DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.
+  dcgm-metrics.csv: |2-
+      DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.
     DCGM_FI_DEV_ECC_SBE_VOL_TOTAL, counter, Corrected volatile ECC errors.
     DCGM_FI_DEV_ECC_DBE_VOL_TOTAL, counter, Total number of double-bit volatile ECC errors.
     DCGM_FI_DEV_ECC_SBE_AGG_TOTAL, counter, Total number of single-bit persistent ECC errors.
@@ -66,8 +66,13 @@ spec:
     enabled: true
   dcgmExporter:
     config:
-      name: rhoai-dcgm-ecc-f9276782d4dc
+      name: rhoai-dcgm-ecc-623dfbf28b57
     enabled: true
+    env:
+    - name: DCGM_EXPORTER_COLLECTORS
+      value: /etc/dcgm-exporter/dcgm-metrics.csv
+    - name: DCGM_EXPORTER_INTERVAL
+      value: "30000"
 
 ---
 # Source: rhai-on-openshift-chart/templates/operator/dscinitialization.yaml

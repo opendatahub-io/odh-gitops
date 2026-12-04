@@ -17,6 +17,14 @@
 {{- if $metricsConfig.name }}
 {{- fail "nvidiaGPUOperator.config.eccMetricsBaseCSV cannot replace an existing dcgmExporter.config.name" }}
 {{- end }}
+{{- range $exporter.env }}
+{{- if and (eq .name "DCGM_EXPORTER_COLLECTORS") (or .valueFrom (ne (.value | default "") "/etc/dcgm-exporter/dcgm-metrics.csv")) }}
+{{- fail "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with DCGM_EXPORTER_COLLECTORS" }}
+{{- end }}
+{{- if and (eq .name "DCGM_EXPORTER_CONFIGMAP_DATA") (or .value .valueFrom) }}
+{{- fail "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with DCGM_EXPORTER_CONFIGMAP_DATA" }}
+{{- end }}
+{{- end }}
 {{- $eccFields := list
   (list "DCGM_FI_DEV_ECC_SBE_VOL_TOTAL" "Total number of single-bit volatile ECC errors.")
   (list "DCGM_FI_DEV_ECC_DBE_VOL_TOTAL" "Total number of double-bit volatile ECC errors.")
@@ -40,7 +48,7 @@ metadata:
   labels:
     {{- include "rhoai-dependencies.labels" . | nindent 4 }}
 data:
-  dcgm-metrics.csv: |-
+  dcgm-metrics.csv: |2-
     {{- $csv | nindent 4 }}
 ---
 {{- end }}
