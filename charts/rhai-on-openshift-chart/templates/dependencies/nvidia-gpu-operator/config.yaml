@@ -2,8 +2,57 @@
 {{- $dep := .Values.dependencies.nvidiaGPUOperator -}}
 {{- $shouldInstall := include "rhoai-dependencies.shouldInstall" (dict "dependencyName" "nvidiaGPUOperator" "dependency" $dep "root" $) -}}
 {{- if eq $shouldInstall "true" }}
-{{- if include "rhoai-dependencies.crdExists" (dict "crdName" "clusterpolicies.nvidia.com" "root" $) }}
-{{- if and $dep.config $dep.config.spec }}
+{{- $config := $dep.config | default dict }}
+{{- $spec := deepCopy ($config.spec | default dict) }}
+{{- $csv := $config.eccMetricsBaseCSV | default "" | trimSuffix "\n" }}
+{{- if $csv }}
+{{- if not $spec }}
+{{- fail "nvidiaGPUOperator.config.eccMetricsBaseCSV requires a chart-managed ClusterPolicy (config.spec)" }}
+{{- end }}
+{{- $exporter := $spec.dcgmExporter | default dict }}
+{{- if and (hasKey $exporter "enabled") (not $exporter.enabled) }}
+{{- fail "nvidiaGPUOperator.config.eccMetricsBaseCSV requires an enabled DCGM exporter" }}
+{{- end }}
+{{- $metricsConfig := $exporter.config | default dict }}
+{{- if $metricsConfig.name }}
+{{- fail "nvidiaGPUOperator.config.eccMetricsBaseCSV cannot replace an existing dcgmExporter.config.name" }}
+{{- end }}
+{{- range $exporter.env }}
+{{- if and (eq .name "DCGM_EXPORTER_COLLECTORS") (or .valueFrom (ne (.value | default "") "/etc/dcgm-exporter/dcgm-metrics.csv")) }}
+{{- fail "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with DCGM_EXPORTER_COLLECTORS" }}
+{{- end }}
+{{- if and (eq .name "DCGM_EXPORTER_CONFIGMAP_DATA") (or .value .valueFrom) }}
+{{- fail "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with DCGM_EXPORTER_CONFIGMAP_DATA" }}
+{{- end }}
+{{- end }}
+{{- $eccFields := list
+  (list "DCGM_FI_DEV_ECC_SBE_VOL_TOTAL" "Total number of single-bit volatile ECC errors.")
+  (list "DCGM_FI_DEV_ECC_DBE_VOL_TOTAL" "Total number of double-bit volatile ECC errors.")
+  (list "DCGM_FI_DEV_ECC_SBE_AGG_TOTAL" "Total number of single-bit persistent ECC errors.")
+  (list "DCGM_FI_DEV_ECC_DBE_AGG_TOTAL" "Total number of double-bit persistent ECC errors.")
+}}
+{{- range $eccFields }}
+{{- $field := index . 0 }}
+{{- if not (regexMatch (printf "(?m)^[ \t]*%s[ \t]*," $field) $csv) }}
+{{- $csv = printf "%s\n%s, counter, %s" $csv $field (index . 1) }}
+{{- end }}
+{{- end }}
+{{- /* A different ConfigMap name triggers a rollout for the exporter's subPath mount. */}}
+{{- $name := printf "rhoai-dcgm-ecc-%s" ($csv | sha256sum | trunc 12) }}
+{{- $_ := set $spec "dcgmExporter" (set $exporter "config" (set $metricsConfig "name" $name)) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  namespace: {{ $dep.olm.namespace }}
+  labels:
+    {{- include "rhoai-dependencies.labels" . | nindent 4 }}
+data:
+  dcgm-metrics.csv: |2-
+    {{- $csv | nindent 4 }}
+---
+{{- end }}
+{{- if and $spec (include "rhoai-dependencies.crdExists" (dict "crdName" "clusterpolicies.nvidia.com" "root" $)) }}
 apiVersion: nvidia.com/v1
 kind: ClusterPolicy
 metadata:
@@ -11,7 +60,6 @@ metadata:
   labels:
     {{- include "rhoai-dependencies.labels" . | nindent 4 }}
 spec:
-  {{- toYaml $dep.config.spec | nindent 2 }}
-{{- end }}
+  {{- toYaml $spec | nindent 2 }}
 {{- end }}
 {{- end }}
