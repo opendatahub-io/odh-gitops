@@ -717,6 +717,10 @@ dependencies:
     #       enabled: true
     #     dcgmExporter:
     #       enabled: true
+    #       # GPU Operator certified channel v25.10 pod mapping.
+    #       env:
+    #         - name: DCGM_EXPORTER_KUBERNETES
+    #           value: "true"
     #     gfd:
     #       enabled: true
     #     migManager:
