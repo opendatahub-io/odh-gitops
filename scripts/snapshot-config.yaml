@@ -22,6 +22,26 @@ charts:
           - skipCrdCheck=true
           - profile=missing-profile
 
+      - name: nvidia-native-ecc
+        setFlags:
+          - skipCrdCheck=true
+          - dependencies.nvidiaGPUOperator.enabled=true
+        setJsonFlags:
+          - >-
+            dependencies.nvidiaGPUOperator.config={"spec":{"dcgmExporter":{"enabled":true},"dcgm":{"enabled":true}},
+            "eccMetricsBaseCSV":"DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.\nDCGM_FI_DEV_ECC_SBE_VOL_TOTAL, counter, Corrected volatile ECC errors."}
+
+      - name: nvidia-native-ecc-reject-external-config
+        expectFail: true
+        expectMessage: "nvidiaGPUOperator.config.eccMetricsBaseCSV cannot replace an existing dcgmExporter.config.name"
+        setFlags:
+          - skipCrdCheck=true
+          - dependencies.nvidiaGPUOperator.enabled=true
+        setJsonFlags:
+          - >-
+            dependencies.nvidiaGPUOperator.config={"spec":{"dcgmExporter":{"enabled":true,"config":{"name":"external-metrics"}}},
+            "eccMetricsBaseCSV":"DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature."}
+
       - name: skip-crd-check-odh
         setFlags:
           - skipCrdCheck=true
