@@ -32,7 +32,11 @@ charts:
             "eccMetricsBaseCSV":"  DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.\nDCGM_FI_DEV_ECC_SBE_VOL_TOTAL, counter, Corrected volatile ECC errors."}
           - >-
             dependencies.nvidiaGPUOperator.config.spec.dcgmExporter.env=[{"name":"DCGM_EXPORTER_COLLECTORS",
-            "value":"/etc/dcgm-exporter/dcgm-metrics.csv"},{"name":"DCGM_EXPORTER_INTERVAL","value":"30000"}]
+            "value":"/etc/dcgm-exporter/dcgm-metrics.csv"},{"name":"DCGM_EXPORTER_INTERVAL","value":"30000"},
+            {"name":"DCGM_EXPORTER_CONFIGMAP_DATA","value":"none"}]
+          - >-
+            dependencies.nvidiaGPUOperator.config.spec.dcgmExporter.args=["-f","/etc/dcgm-exporter/dcgm-metrics.csv",
+            "--configmap-data=none","--collect-interval=30000"]
 
       - name: nvidia-native-ecc-reject-external-config
         expectFail: true
@@ -66,6 +70,39 @@ charts:
           - >-
             dependencies.nvidiaGPUOperator.config={"eccMetricsBaseCSV":"DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.",
             "spec":{"dcgmExporter":{"env":[{"name":"DCGM_EXPORTER_CONFIGMAP_DATA","value":"nvidia-gpu-operator:other-metrics"}]}}}
+
+      - name: nvidia-native-ecc-reject-empty-configmap-data
+        expectFail: true
+        expectMessage: "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with DCGM_EXPORTER_CONFIGMAP_DATA"
+        setFlags:
+          - skipCrdCheck=true
+          - dependencies.nvidiaGPUOperator.enabled=true
+        setJsonFlags:
+          - >-
+            dependencies.nvidiaGPUOperator.config={"eccMetricsBaseCSV":"DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.",
+            "spec":{"dcgmExporter":{"env":[{"name":"DCGM_EXPORTER_CONFIGMAP_DATA","value":""}]}}}
+
+      - name: nvidia-native-ecc-reject-collector-file-argument
+        expectFail: true
+        expectMessage: "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with collector argument --collectors"
+        setFlags:
+          - skipCrdCheck=true
+          - dependencies.nvidiaGPUOperator.enabled=true
+        setJsonFlags:
+          - >-
+            dependencies.nvidiaGPUOperator.config={"eccMetricsBaseCSV":"DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.",
+            "spec":{"dcgmExporter":{"args":["--collectors=/etc/dcgm-exporter/default-counters.csv"]}}}
+
+      - name: nvidia-native-ecc-reject-configmap-data-argument
+        expectFail: true
+        expectMessage: "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with collector argument -m"
+        setFlags:
+          - skipCrdCheck=true
+          - dependencies.nvidiaGPUOperator.enabled=true
+        setJsonFlags:
+          - >-
+            dependencies.nvidiaGPUOperator.config={"eccMetricsBaseCSV":"DCGM_FI_DEV_GPU_TEMP, gauge, GPU temperature.",
+            "spec":{"dcgmExporter":{"args":["-m","nvidia-gpu-operator:other-metrics"]}}}
 
       - name: skip-crd-check-odh
         setFlags:

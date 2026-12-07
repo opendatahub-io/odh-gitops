@@ -17,12 +17,29 @@
 {{- if $metricsConfig.name }}
 {{- fail "nvidiaGPUOperator.config.eccMetricsBaseCSV cannot replace an existing dcgmExporter.config.name" }}
 {{- end }}
+{{- $collectorPath := "/etc/dcgm-exporter/dcgm-metrics.csv" }}
 {{- range $exporter.env }}
-{{- if and (eq .name "DCGM_EXPORTER_COLLECTORS") (or .valueFrom (ne (.value | default "") "/etc/dcgm-exporter/dcgm-metrics.csv")) }}
+{{- if and (eq .name "DCGM_EXPORTER_COLLECTORS") (or .valueFrom (ne (.value | default "") $collectorPath)) }}
 {{- fail "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with DCGM_EXPORTER_COLLECTORS" }}
 {{- end }}
-{{- if and (eq .name "DCGM_EXPORTER_CONFIGMAP_DATA") (or .value .valueFrom) }}
+{{- if and (eq .name "DCGM_EXPORTER_CONFIGMAP_DATA") (or .valueFrom (ne (.value | default "") "none")) }}
 {{- fail "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with DCGM_EXPORTER_CONFIGMAP_DATA" }}
+{{- end }}
+{{- end }}
+{{- range $index, $arg := $exporter.args }}
+{{- $parts := regexSplit "=" $arg 2 }}
+{{- $flag := first $parts }}
+{{- if regexMatch "^--?(collectors|f|configmap-data|m)$" $flag }}
+{{- $value := "" }}
+{{- if eq (len $parts) 2 }}
+{{- $value = index $parts 1 }}
+{{- else if lt (add1 $index) (len $exporter.args) }}
+{{- $value = index $exporter.args (add1 $index) }}
+{{- end }}
+{{- $expected := ternary $collectorPath "none" (regexMatch "^--?(collectors|f)$" $flag) }}
+{{- if ne $value $expected }}
+{{- fail (printf "nvidiaGPUOperator.config.eccMetricsBaseCSV conflicts with collector argument %s" $flag) }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- $eccFields := list
