@@ -19,7 +19,7 @@ Extracted from Red Hat operator bundles for deploying operators on vanilla Kuber
 |-------|---------|-----------|-------------|
 | [`cert-manager-operator`](dependencies/cert-manager-operator/) | v1.18.1 | `cert-manager-operator` / `cert-manager` | Red Hat cert-manager Operator |
 | [`gateway-api`](dependencies/gateway-api/) | v1.4.0 | cluster-scoped | [Kubernetes Gateway API](https://github.com/kubernetes-sigs/gateway-api) CRDs |
-| [`lws-operator`](dependencies/lws-operator/) | 1.0 | `openshift-lws-operator` | Leader-Worker-Set Operator |
+| [`lws-operator`](dependencies/lws-operator/) | 1.1.0 | `openshift-lws-operator` | Leader-Worker-Set Operator |
 | [`rhcl-operator`](dependencies/rhcl-operator/) | 1.3.0 | `kuadrant-operators` / `kuadrant-system` | Red Hat Connectivity Link (Kuadrant) operators |
 | [`sail-operator`](dependencies/sail-operator/) | 3.4.2 (Istio up to v1.30.4) | `istio-system` | Red Hat Sail (Istio) Operator |
 | [`xks-gateway`](dependencies/xks-gateway/) | 0.1.0 | `rh-ai-gateway` | XKS platform auth gateway: GatewayConfig CRD, namespace, and GatewayConfig CR (**subchart** of `rhai-on-xks-chart`; configure via `xks-gateway.gateway.*` values) |
@@ -298,7 +298,7 @@ podman login registry.redhat.io
 
 ```bash
 ./charts/dependencies/cert-manager-operator/scripts/update-bundle.sh v1.18.1
-./charts/dependencies/lws-operator/scripts/update-bundle.sh 1.0
+./charts/dependencies/lws-operator/scripts/update-bundle.sh 1.1.0
 ./charts/dependencies/rhcl-operator/scripts/update-bundle.sh 1.3.0
 ./charts/dependencies/sail-operator/scripts/update-bundle.sh 3.2.1
 ```

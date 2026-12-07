@@ -220,7 +220,7 @@ dependencies:
       certManager: true
     enabled: auto
     olm:
-      channel: stable-v1.0
+      channel: stable-v1.1
       name: leader-worker-set
       namespace: openshift-lws-operator
       targetNamespaces:
