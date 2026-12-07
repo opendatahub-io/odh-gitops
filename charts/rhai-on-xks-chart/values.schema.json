@@ -569,7 +569,7 @@
           "properties": {
             "cliImage": {
               "type": "string",
-              "description": "Image containing kubectl and bash for the GatewayConfig lifecycle hook"
+              "description": "Image containing kubectl, bash, and sleep for the GatewayConfig lifecycle hook"
             },
             "imagePullSecretName": {
               "type": "string",

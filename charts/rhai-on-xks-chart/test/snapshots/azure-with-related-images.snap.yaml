@@ -3836,38 +3836,6 @@ spec:
           name: tmp
 
 ---
-# Source: rhai-on-xks-chart/templates/webhooks/validatingwebhookconfiguration-rhai-operator-validating-webhook-configuration.yaml
-apiVersion: admissionregistration.k8s.io/v1
-kind: ValidatingWebhookConfiguration
-metadata:
-  annotations:
-    cert-manager.io/inject-ca-from: redhat-ods-operator/rhai-operator-webhook-cert
-  name: rhai-operator-validating-webhook-configuration
-  namespace: redhat-ods-operator
-webhooks:
-  - admissionReviewVersions:
-      - v1
-    clientConfig:
-      service:
-        name: rhai-operator-webhook-service
-        namespace: redhat-ods-operator
-        path: /validate-gatewayconfig
-    failurePolicy: Fail
-    matchPolicy: Exact
-    name: gatewayconfig-validator.opendatahub.io
-    rules:
-      - apiGroups:
-          - services.platform.opendatahub.io
-        apiVersions:
-          - v1alpha1
-        operations:
-          - CREATE
-          - UPDATE
-        resources:
-          - gatewayconfigs
-    sideEffects: None
-
----
 # Source: rhai-on-xks-chart/charts/cert-manager-operator/templates/certmanager.yaml
 apiVersion: operator.openshift.io/v1alpha1
 kind: CertManager

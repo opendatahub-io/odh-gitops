@@ -383,7 +383,19 @@ CRDs are **not** removed on uninstall (`helm.sh/resource-policy: keep`). To remo
 kubectl delete crd kserves.components.platform.opendatahub.io
 # Only after confirming no GatewayConfig objects should remain.
 kubectl delete crd gatewayconfigs.services.platform.opendatahub.io
+# Only after confirming no Platform or PlatformModule objects should remain.
+kubectl delete crd platforms.config.opendatahub.io
+kubectl delete crd platformmodules.config.opendatahub.io
 ```
+
+The uninstall hook deletes `Platform/default` when `hooks.postInstallCrs.enabled`
+is `true` (the default). List leftovers with `kubectl get
+platforms.config.opendatahub.io,platformmodules.config.opendatahub.io` and
+delete them by name (`kubectl delete platforms.config.opendatahub.io <name>`)
+before removing their CRDs. After a failed or partial uninstall, listing or
+deleting a Platform can fail with a conversion-webhook error; restore the
+operator's conversion endpoint and finish object cleanup first.
+
 **Operator-created CRDs (created by rhai-operator during KServe deployment):**
 ```bash
 kubectl delete crd llminferenceservices.serving.kserve.io
