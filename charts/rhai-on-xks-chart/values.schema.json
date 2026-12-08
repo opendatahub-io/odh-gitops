@@ -700,6 +700,11 @@
           "type": "string",
           "description": "Docker config JSON content (populated via --set-file)"
         },
+        "existingSecret": {
+          "type": "boolean",
+          "description": "Reference a pre-existing dockerconfigjson Secret by name instead of providing inline content. The chart creates no Secret or Namespace objects; it only patches operator-managed ServiceAccounts with imagePullSecrets.",
+          "default": false
+        },
         "dependencyNamespaces": {
           "type": "array",
           "description": "Namespaces created by dependency operators where pull secrets should be injected",

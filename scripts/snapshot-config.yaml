@@ -969,6 +969,12 @@ charts:
           - coreweave.enabled=true
           - components.kserve.gateway.allowedRoutes.namespaces.from=Same
 
+      - name: coreweave-with-existing-secret
+        setFlags:
+          - coreweave.enabled=true
+          - imagePullSecret.existingSecret=true
+          - components.kserve.gateway.allowedRoutes.namespaces.from=Same
+
       - name: coreweave-with-pull-secret
         setFlags:
           - coreweave.enabled=true

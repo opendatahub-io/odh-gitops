@@ -1,8 +1,10 @@
-{{- if and .Values.enabled (include "rhai-on-xks-chart.imagePullSecretEnabled" .) (include "rhai-on-xks-chart.maasManaged" .) }}
+{{- if and .Values.enabled (include "rhai-on-xks-chart.imagePullSecretSAInjection" .) (include "rhai-on-xks-chart.maasManaged" .) }}
 {{/* Keep hook cleanup separate from the release-managed pull Secret; pre-delete cleans up interrupted bootstrap runs. */}}
 {{- $bootstrapSecretName := "rhai-maas-ns-pull-secret" }}
 {{- $hookAnnotations := dict "helm.sh/hook" "pre-install,pre-upgrade,pre-delete" "helm.sh/hook-weight" "-1" "helm.sh/hook-delete-policy" "before-hook-creation,hook-succeeded" }}
+{{- if (include "rhai-on-xks-chart.imagePullSecretEnabled" .) }}
 {{ include "rhai-on-xks-chart.imagePullSecretResource" (dict "root" . "namespace" .Release.Namespace "name" $bootstrapSecretName "annotations" $hookAnnotations) }}
+{{- end }}
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -76,7 +78,11 @@ spec:
       restartPolicy: Never
       serviceAccountName: rhai-pre-install-maas-ns
       imagePullSecrets:
+        {{- if (include "rhai-on-xks-chart.imagePullSecretEnabled" .) }}
         - name: {{ $bootstrapSecretName }}
+        {{- else }}
+        - name: {{ include "rhai-on-xks-chart.imagePullSecretName" . }}
+        {{- end }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:

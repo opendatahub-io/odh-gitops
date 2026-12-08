@@ -338,5 +338,39 @@ imagePullSecret:
   name: rhai-pull-secret
   # Docker config JSON content (populated via --set-file)
   dockerConfigJson: ""
+  # Reference a pre-existing dockerconfigjson Secret (of the name above) in
+  # each target namespace instead of providing inline content. The chart then
+  # creates no Secret or Namespace objects; it only patches the
+  # operator-managed ServiceAccounts with imagePullSecrets, which need just
+  # the Secret's name. Use this when the Secret content is managed out of
+  # band (e.g. sealed/encrypted in Git) and cannot be passed as a render-time
+  # value. Requires the Secret to exist in every namespace that would
+  # otherwise receive one.
+  #
+  # The name MUST remain the default "rhai-pull-secret": the dependency
+  # charts and the cloud controller manager hardcode it (see the const in
+  # values.schema.json).
+  #
+  # Setting existingSecret: true also suppresses Secret creation when
+  # dockerConfigJson is set: existingSecret takes precedence, matching the
+  # documented contract above.
+  #
+  # NAMESPACE TABLE for existingSecret mode — pre-create the Secret (named
+  # rhai-pull-secret) in every namespace below that applies to your
+  # configuration. The list varies by provider and enabled components;
+  # `helm template` shows the exact set for your values.
+  #
+  # | Namespace                     | When needed                                    |
+  # |-------------------------------|------------------------------------------------|
+  # | release namespace             | Always                                         |
+  # | redhat-ods-operator           | Always                                         |
+  # | redhat-ods-applications       | kserve or aigateway enabled                    |
+  # | rhai-cloudmanager-system      | Any cloud provider enabled                     |
+  # | cert-manager-operator         | cert-manager-operator subchart enabled         |
+  # | cert-manager                  | cert-manager-operator subchart enabled         |
+  # | istio-system                  | sailOperator dependency managed                |
+  # | redhat-ai-gateway-infra       | aigateway + modelsAsAService Managed           |
+  # | provider-specific namespaces  | Depends on cloud provider and dependencies     |
+  existingSecret: false
   # Namespaces created by dependency operators where pull secrets should be injected
   dependencyNamespaces: []
