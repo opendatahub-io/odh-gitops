@@ -257,15 +257,21 @@ rules:
       - path: .metadata.annotations["cert-manager.io/inject-ca-from"]
         value: '{{ .Values.rhaiOperator.namespace }}/rhai-operator-webhook-cert'
 
-  # Update ValidatingWebhookConfiguration cert annotation
+  # Update ValidatingWebhookConfiguration: cert annotation, gate on the
+  # xks-gateway subchart (validates its CRs only), drop metadata.namespace.
   - match:
       kinds:
         - ValidatingWebhookConfiguration
       names:
         - "rhai-operator-validating-webhook-configuration"
+    wrap:
+      before: '{{- if and .Values.enabled (index .Values "xks-gateway" "enabled") }}'
+      after: '{{- end }}'
     changes:
       - path: .metadata.annotations["cert-manager.io/inject-ca-from"]
         value: '{{ .Values.rhaiOperator.namespace }}/rhai-operator-webhook-cert'
+      - action: delete
+        path: .metadata.namespace
 
   # Add image pull secrets to ServiceAccount
   - match:
