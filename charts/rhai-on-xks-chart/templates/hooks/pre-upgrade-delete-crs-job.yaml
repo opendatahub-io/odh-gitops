@@ -8,6 +8,12 @@
 {{- end }}
 {{- if $disabled }}
 {{- /* Cleanup runs before cert-manager migration and normal Helm resource changes. */}}
+{{- $hookSecretName := "rhai-pre-upgrade-delete-crs-pull-secret" }}
+{{- if include "rhai-on-xks-chart.imagePullSecretEnabled" . }}
+{{- $hookAnnotations := dict "helm.sh/hook" "pre-upgrade" "helm.sh/hook-weight" "-4" "helm.sh/hook-delete-policy" "before-hook-creation,hook-succeeded" }}
+{{ include "rhai-on-xks-chart.imagePullSecretResource" (dict "root" . "namespace" .Release.Namespace "name" $hookSecretName "annotations" $hookAnnotations) }}
+---
+{{- end }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -81,7 +87,12 @@ spec:
     spec:
       restartPolicy: Never
       serviceAccountName: rhai-pre-upgrade-delete-crs
+      {{- if include "rhai-on-xks-chart.imagePullSecretEnabled" . }}
+      imagePullSecrets:
+        - name: {{ $hookSecretName }}
+      {{- else }}
       {{- include "rhai-on-xks-chart.imagePullSecrets" . | nindent 6 }}
+      {{- end }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:

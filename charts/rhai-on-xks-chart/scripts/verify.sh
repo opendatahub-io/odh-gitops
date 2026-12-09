@@ -354,6 +354,12 @@ test_8_dashboard_lifecycle() {
   helm_deploy -f "$gateway_values" --set components.dashboard.enabled=true || return 1
   wait_ke_ready || return 1
 
+  local dashboard_enabled_revision
+  if ! dashboard_enabled_revision=$(helm history "$RELEASE_NAME" -n "$NAMESPACE" --max 1 -o json | jq -er '.[0].revision'); then
+    fail "Could not determine the dashboard-enabled Helm revision"
+    return 1
+  fi
+
   assert_operator_dashboard_module_state "false"
   assert_platform_module_state "dashboard" "Managed"
   assert_exists "CRD ${DASHBOARD_CRD}" "crd/${DASHBOARD_CRD}"
@@ -374,6 +380,14 @@ test_8_dashboard_lifecycle() {
   assert_operator_dashboard_module_state "true"
   assert_platform_module_state "dashboard" "Removed"
   assert_not_exists "Dashboard Deployment '${DASHBOARD_XKS_RESOURCE}'" "deployment/${DASHBOARD_XKS_RESOURCE}" -n "$APPS_NS"
+
+  log "Rolling back to the dashboard-enabled revision"
+  helm rollback "$RELEASE_NAME" "$dashboard_enabled_revision" -n "$NAMESPACE" --wait --timeout "${TIMEOUT}s" || return 1
+  wait_ke_ready || return 1
+  assert_operator_dashboard_module_state "false"
+  assert_platform_module_state "dashboard" "Managed"
+  wait_for_cr_ready "$DASHBOARD_CRD" "$DASHBOARD_CR_NAME" "Dashboard '${DASHBOARD_CR_NAME}' restored by rollback" || return 1
+  wait_for_deployment "$DASHBOARD_XKS_RESOURCE" "$APPS_NS" || return 1
 
   log "Restoring the release values (dashboard enabled=${original_enabled}, xks-gateway off)"
   helm_deploy --set "components.dashboard.enabled=${original_enabled}" || return 1

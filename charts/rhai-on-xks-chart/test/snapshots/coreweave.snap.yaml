@@ -3852,7 +3852,7 @@ metadata:
     helm.sh/chart: HELM_CHART_VERSION_REDACTED
     app.kubernetes.io/managed-by: Helm
   annotations:
-    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook: post-install,post-upgrade,post-rollback
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 
 ---
@@ -3909,7 +3909,7 @@ metadata:
     helm.sh/chart: HELM_CHART_VERSION_REDACTED
     app.kubernetes.io/managed-by: Helm
   annotations:
-    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook: post-install,post-upgrade,post-rollback
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 rules:
   - apiGroups:
@@ -4130,7 +4130,7 @@ metadata:
     helm.sh/chart: HELM_CHART_VERSION_REDACTED
     app.kubernetes.io/managed-by: Helm
   annotations:
-    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook: post-install,post-upgrade,post-rollback
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -4264,7 +4264,7 @@ metadata:
     helm.sh/chart: HELM_CHART_VERSION_REDACTED
     app.kubernetes.io/managed-by: Helm
   annotations:
-    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook: post-install,post-upgrade,post-rollback
     helm.sh/hook-weight: "1"
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 spec:
@@ -4650,8 +4650,14 @@ spec:
               set -euo pipefail
               crd_name=$(kubectl get crd/kserves.components.platform.opendatahub.io --ignore-not-found -o name)
               if [[ -n "$crd_name" ]]; then
-                echo "Deleting Kserve CR 'default-kserve'..."
-                kubectl delete kserves.components.platform.opendatahub.io/default-kserve --ignore-not-found --timeout=300s
+                cr_labels=$(kubectl get kserves/default-kserve --ignore-not-found \
+                  -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}{"|"}{.metadata.labels.helm\.sh/chart}')
+                if [[ "$cr_labels" == "Helm|rhai-on-xks-chart-"* ]]; then
+                  echo "Deleting Kserve CR 'default-kserve'..."
+                  kubectl delete kserves.components.platform.opendatahub.io/default-kserve --ignore-not-found --timeout=300s
+                elif [[ -n "$cr_labels" ]]; then
+                  echo "Skipping Kserve CR: not managed by this chart."
+                fi
               else
                 echo "Skipping Kserve CR: CRD kserves.components.platform.opendatahub.io is not installed."
               fi
