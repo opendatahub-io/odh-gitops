@@ -262,7 +262,7 @@
           "$ref": "#/definitions/dependencyWithConfig"
         },
         "nvidiaGPUOperator": {
-          "$ref": "#/definitions/dependencyWithConfig"
+          "$ref": "#/definitions/nvidiaGPUOperatorDependency"
         }
       },
       "additionalProperties": false
@@ -1058,6 +1058,38 @@
               "type": "object",
               "description": "CR spec fields - user can add any fields supported by the CR",
               "additionalProperties": true
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["enabled"],
+      "additionalProperties": false
+    },
+    "nvidiaGPUOperatorDependency": {
+      "type": "object",
+      "description": "NVIDIA GPU Operator dependency and ClusterPolicy configuration",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/triStateEnabled"
+        },
+        "dependencies": {
+          "$ref": "#/definitions/dependencyDeps"
+        },
+        "olm": {
+          "$ref": "#/definitions/olmConfig"
+        },
+        "config": {
+          "type": "object",
+          "properties": {
+            "spec": {
+              "type": "object",
+              "description": "ClusterPolicy spec managed by this release",
+              "additionalProperties": true
+            },
+            "eccMetricsBaseCSV": {
+              "type": "string",
+              "description": "Complete collector CSV for the deployed DCGM Exporter. The chart adds any missing volatile and aggregate ECC totals."
             }
           },
           "additionalProperties": false
