@@ -78,14 +78,15 @@ export its path as `CLIENT_SECRET_FILE`.
 ## Step 2 — Install the chart
 
 Install the released chart from the Red Hat registry. The gateway hostname values from
-Step 1 are filled in automatically; set the chart version, pull-secret path, and your
-provider's issuer URL and client ID in the exports, then run:
+Step 1 are filled in automatically; set the chart version, pull-secret path, cloud
+provider, and your provider's issuer URL and client ID in the exports, then run:
 
 ```bash
 export RELEASE=my-cluster                 # Helm release name
 export RELEASE_NAMESPACE=rhai-on-xks
 export CHART_VERSION=v3.7.0-ea1           # REPLACE: your target version (3.7 EA1 or later)
 export PULL_SECRET_FILE=/path/to/pull-secret.json
+export XKS_PROVIDER=                     # REPLACE: azure, aws, or coreweave
 export OIDC_ISSUER_URL=https://issuer.example.com   # REPLACE: your provider's issuer URL
 export OIDC_CLIENT_ID=my-gateway-client              # REPLACE: your provider client ID
 export OIDC_SECRET_NAME=my-oidc-client    # Secret name, reused in Step 3
@@ -97,7 +98,7 @@ helm upgrade --install "$RELEASE" oci://registry.redhat.io/rhai/rhai-on-xks-char
   --set-file "imagePullSecret.dockerConfigJson=${PULL_SECRET_FILE}" \
   -f - <<EOF
 # Exactly one of azure / aws / coreweave must be enabled.
-azure:
+"${XKS_PROVIDER:?set XKS_PROVIDER to azure, aws, or coreweave}":
   enabled: true
 
 # Required by the parent chart (inference gateway routes only).
@@ -136,11 +137,15 @@ Do not add `--wait` — the gateway becomes ready minutes later, after the opera
 reconcile, and Helm can be quiet for several minutes after printing the chart digest; do
 not interrupt it. Watch progress with `kubectl get pods -A -w` in another terminal.
 Released charts pin the operator image digest, so 3.7 EA1 or later includes the required
-gateway changes. On upgrade, supply the complete gateway values: omitted values can
-disable the gateway and delete the release-owned `GatewayConfig`; see the chart README's
+gateway changes. The block enables only the gateway. On upgrade, Helm takes omitted
+values from the chart's defaults, not from the previous release: components the previous
+release enabled read as disabled, so the pre-upgrade hook deletes their CRs — and an
+omitted `xks-gateway` section disables the gateway and deletes the release-owned
+`GatewayConfig`. Upgrade with the values from the original install plus this block's
+`xks-gateway` section (its `allowedRoutes` line would otherwise replace the policy the
+original install set); see the chart README's
 [platform auth gateway section](../charts/rhai-on-xks-chart/README.md#platform-auth-gateway-optional)
-for partial upgrades. Save the block to a file and pass `-f <file>` if you upgrade
-repeatedly.
+for partial upgrades.
 
 ## Step 3 — Create the OIDC client Secret
 
@@ -212,7 +217,7 @@ application that reflects request headers, then remove it:
 ```bash
 GATEWAY_HOST="$(kubectl get gatewayconfig default-gateway -o jsonpath='{.status.domain}')"
 : "${GATEWAY_HOST:?GatewayConfig.status.domain is empty; wait for reconciliation}"
-kubectl apply -f - <<EOF
+kubectl create -f - <<EOF
 apiVersion: apps/v1
 kind: Deployment
 metadata:
