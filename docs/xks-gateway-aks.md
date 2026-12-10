@@ -25,13 +25,16 @@ export RESOURCE_GROUP=my-cluster-rg        # REPLACE
 az aks get-credentials --resource-group "$RESOURCE_GROUP" --name "$CLUSTER_NAME" \
   --overwrite-existing
 kubectl auth whoami    # confirm kubectl targets this cluster as you
+AKS_USER_CONTEXT="$(kubectl config current-context)"   # non-admin context, reused in Step 5
 az aks show --resource-group "$RESOURCE_GROUP" --name "$CLUSTER_NAME" \
   --query 'aadProfile.{managed:managed,tenantId:tenantId,serverAppId:serverAppId}' -o json
 ```
 
 Installing the chart requires cluster-admin privileges. If your cluster uses Azure RBAC
 and your identity lacks them, fetch admin credentials with `--admin` on
-`az aks get-credentials`.
+`az aks get-credentials`, and switch back afterwards with
+`kubectl config use-context "$AKS_USER_CONTEXT"`. Step 5's token check pins the user
+context — an admin client certificate can authenticate in place of the token.
 
 Expect `"managed": true` (`serverAppId: null` is normal) and export the tenant ID from the
 output:
@@ -186,6 +189,10 @@ Do not add `--wait` — the gateway becomes ready minutes later, after the opera
 reconcile, and Helm can be quiet for several minutes after printing the chart digest; do
 not interrupt it. Watch progress with `kubectl get pods -A -w` in another terminal.
 
+To upgrade an existing release, supply its original install values too — this command's
+values are gateway-only; see the
+[upgrade note](xks-gateway-deployment.md#step-2--install-the-chart) in the shared guide.
+
 Then create the referenced Secret:
 
 ```bash
@@ -268,7 +275,8 @@ AKS accepts the token:
 ```bash
 SERVER="https://$(az aks show --resource-group "$RESOURCE_GROUP" --name "$CLUSTER_NAME" \
   --query fqdn -o tsv)"
-kubectl auth whoami --token="$TOK" --server="$SERVER"
+kubectl auth whoami --context="${AKS_USER_CONTEXT:?unset or escaped copy (see step 1)}" \
+  --token="$TOK" --server="$SERVER"
 unset TOK
 ```
 
