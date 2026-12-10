@@ -280,6 +280,11 @@ kubectl apply -k configurations/
 
 ## Guides
 
+- [Deploy the Gateway on AKS (Microsoft Entra ID)](docs/xks-gateway-aks.md) - Start here
+  for the validated path: Entra application setup, install, DNS, and sign-in verification
+- [XKS Platform Gateway Deployment Guide](docs/xks-gateway-deployment.md) - Shared
+  cloud-agnostic deployment procedure, verification, and troubleshooting for the platform
+  auth gateway
 - [Inference Only Stack Installation Guide](docs/inference-only-stack.md) - Deploy only the inference/model-serving subset (KServe + distributed inference) without the full platform
 - [Migration guide from 3.5 to 3.6](docs/migrations/3.5-3.6-migration.md) - Coordinate COO ownership with RHACM and migrate the OperatorGroup name
 

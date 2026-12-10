@@ -84,12 +84,10 @@ helm install rhcl-operator charts/dependencies/rhcl-operator/
 helm install sail-operator charts/dependencies/sail-operator/
 ```
 
-> **Note:** `xks-gateway` is now a subchart of `rhai-on-xks-chart` and does not need separate installation. Configure it via `xks-gateway.gateway.*` values when installing the main chart. To create the OIDC client secret after installation:
-> ```bash
-> printf '%s' "${OIDC_CLIENT_SECRET}" | \
->   kubectl -n rh-ai-gateway create secret generic my-oidc-secret \
->     --from-file=client-secret=/dev/stdin
-> ```
+> **Note:** `xks-gateway` is a subchart of `rhai-on-xks-chart`; configure it via
+> `xks-gateway.gateway.*` values. For deployment instructions, see the
+> [AKS deployment guide](../docs/xks-gateway-aks.md) (validated path) or the
+> [shared deployment guide](../docs/xks-gateway-deployment.md).
 
 Each operator chart creates its own namespace from `values.yaml` defaults. The `gateway-api` chart is cluster-scoped (CRDs only) and does not create a namespace.
 
