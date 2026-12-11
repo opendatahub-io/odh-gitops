@@ -8,6 +8,7 @@
 #   ./verify.sh 4            # standalone cert-manager; removes the test installation
 #   ./verify.sh 6            # MaaS namespace bootstrap; cleans up the release first
 #   ./verify.sh 7            # XKS gateway enable/disable lifecycle
+#   ./verify.sh 8            # Dashboard enable/disable lifecycle (skipped when the dashboard is disabled)
 #
 # Test 6 uninstalls RELEASE_NAME and deletes redhat-ai-gateway-infra, including
 # its contents. Run this script only against a disposable test cluster.
@@ -308,14 +309,8 @@ test_7_xks_gateway_lifecycle() {
     return 1
   fi
 
-  local gateway_discovery_binding="rhai-xks-e2e-service-account-issuer-discovery"
-
-  log "Allowing anonymous reads of the Kubernetes service-account issuer discovery endpoints"
-  kubectl create clusterrolebinding "$gateway_discovery_binding" \
-    --clusterrole=system:service-account-issuer-discovery \
-    --group=system:unauthenticated \
-    --dry-run=client -o yaml | kubectl apply -f - || return 1
-  trap "kubectl delete clusterrolebinding '$gateway_discovery_binding' --ignore-not-found >/dev/null 2>&1 || true; trap - RETURN EXIT" RETURN EXIT
+  allow_service_account_issuer_discovery || return 1
+  trap "remove_service_account_issuer_discovery; trap - RETURN EXIT" RETURN EXIT
 
   log "Deploying with configured xks-gateway (domain + OIDC secret)"
   helm_deploy --set "xks-gateway.enabled=true" -f "$gateway_values" || return 1
@@ -334,6 +329,74 @@ test_7_xks_gateway_lifecycle() {
 
   assert_gateway_disabled_after_upgrade
   assert_not_exists "OIDC client secret" "secret/${GATEWAY_OIDC_SECRET_NAME}" -n "${GATEWAY_NS}"
+}
+
+# ─── Test 8: Dashboard enable/disable lifecycle ─────────────────────────────
+
+test_8_dashboard_lifecycle() {
+  ensure_deployed || return 1
+
+  # The test sets the dashboard Managed itself and puts the release's original value back at the end.
+  local original_enabled
+  original_enabled=$(release_dashboard_enabled) || return 1
+
+  # On xKS the Dashboard is Available only once its HTTPRoute is accepted by the rh-ai-gateway Gateway,
+  # which the opt-in xks-gateway subchart provisions.
+  local gateway_values="${SCRIPT_DIR}/../test/values-e2e-gateway.yaml"
+  if [[ ! -f "$gateway_values" ]]; then
+    fail "Gateway values file not found: $gateway_values"
+    return 1
+  fi
+  allow_service_account_issuer_discovery || return 1
+  trap "remove_service_account_issuer_discovery; trap - RETURN EXIT" RETURN EXIT
+
+  log "Deploying with the dashboard (Managed) and xks-gateway enabled"
+  helm_deploy -f "$gateway_values" --set components.dashboard.enabled=true || return 1
+  wait_ke_ready || return 1
+
+  local dashboard_enabled_revision
+  if ! dashboard_enabled_revision=$(helm history "$RELEASE_NAME" -n "$NAMESPACE" --max 1 -o json | jq -er '.[0].revision'); then
+    fail "Could not determine the dashboard-enabled Helm revision"
+    return 1
+  fi
+
+  assert_operator_dashboard_module_state "false"
+  assert_platform_module_state "dashboard" "Managed"
+  assert_exists "CRD ${DASHBOARD_CRD}" "crd/${DASHBOARD_CRD}"
+  wait_for_deployment "$DASHBOARD_OPERATOR_DEPLOYMENT" "$APPS_NS" || return 1
+  if ! wait_for_cr_ready "$DASHBOARD_CRD" "$DASHBOARD_CR_NAME" "Dashboard '${DASHBOARD_CR_NAME}'"; then
+    debug_namespace "$APPS_NS"
+    return 1
+  fi
+  wait_for_deployment "$DASHBOARD_XKS_RESOURCE" "$APPS_NS" || return 1
+  assert_httproute_accepted "$DASHBOARD_XKS_RESOURCE" "$APPS_NS"
+  if [[ "$ASSERT_FAILED" -ne 0 ]]; then
+    return 1
+  fi
+
+  log "Disabling the dashboard through Helm"
+  helm_deploy -f "$gateway_values" --set components.dashboard.enabled=false || return 1
+  kubectl wait --for=delete "${DASHBOARD_CRD}/${DASHBOARD_CR_NAME}" --timeout="${TIMEOUT}s" || return 1
+  assert_operator_dashboard_module_state "true"
+  assert_platform_module_state "dashboard" "Removed"
+  assert_not_exists "Dashboard Deployment '${DASHBOARD_XKS_RESOURCE}'" "deployment/${DASHBOARD_XKS_RESOURCE}" -n "$APPS_NS"
+
+  log "Rolling back to the dashboard-enabled revision"
+  helm rollback "$RELEASE_NAME" "$dashboard_enabled_revision" -n "$NAMESPACE" --wait --timeout "${TIMEOUT}s" || return 1
+  wait_ke_ready || return 1
+  assert_operator_dashboard_module_state "false"
+  assert_platform_module_state "dashboard" "Managed"
+  wait_for_cr_ready "$DASHBOARD_CRD" "$DASHBOARD_CR_NAME" "Dashboard '${DASHBOARD_CR_NAME}' restored by rollback" || return 1
+  wait_for_deployment "$DASHBOARD_XKS_RESOURCE" "$APPS_NS" || return 1
+
+  log "Restoring the release values (dashboard enabled=${original_enabled}, xks-gateway off)"
+  helm_deploy --set "components.dashboard.enabled=${original_enabled}" || return 1
+  wait_ke_ready || return 1
+  if [[ "$original_enabled" == "true" ]]; then
+    assert_exists "Dashboard '${DASHBOARD_CR_NAME}' restored" "${DASHBOARD_CRD}/${DASHBOARD_CR_NAME}"
+  else
+    assert_not_exists "Dashboard '${DASHBOARD_CR_NAME}'" "${DASHBOARD_CRD}/${DASHBOARD_CR_NAME}"
+  fi
 }
 
 # ─── Test 5: Uninstall lifecycle ────────────────────────────────────────────
@@ -360,6 +423,7 @@ test_5_uninstall_lifecycle() {
   assert_not_exists "KubernetesEngine CR" "$KE_KIND/$KE_NAME"
   assert_not_exists "CertManager CR" certmanagers.operator.openshift.io/cluster
   assert_not_exists "Kserve CR" kserves.components.platform.opendatahub.io/default-kserve
+  assert_not_exists "Dashboard CR" "${DASHBOARD_CRD}/${DASHBOARD_CR_NAME}"
   assert_not_exists "Istio CR" istio/default
   assert_not_exists "istiod deployment" deployment/istiod -n istio-system
   assert_no_stuck_istiorevision
@@ -399,6 +463,7 @@ ALL_TESTS=(
   "5:Uninstall lifecycle (cleanup + cleanupNamespaces):test_5_uninstall_lifecycle"
   "6:MaaS namespace bootstrap:test_6_maas_bootstrap"
   "7:XKS gateway enable/disable lifecycle:test_7_xks_gateway_lifecycle"
+  "8:Dashboard enable/disable lifecycle:test_8_dashboard_lifecycle"
 )
 
 check_prerequisites
