@@ -2,6 +2,8 @@ RHAI on XKS Helm Chart has been installed.
 
 {{- if .Values.azure.enabled }}
 Cloud provider: Azure
+{{- else if .Values.gcloud.enabled }}
+Cloud provider: GKE
 {{- else if .Values.coreweave.enabled }}
 Cloud provider: CoreWeave
 {{- else if .Values.aws.enabled }}
@@ -125,6 +127,41 @@ AWSKubernetesEngine CR is NOT automatically created. To create it manually:
        sailOperator:
          configuration: {}
          managementPolicy: Managed
+   EOF
+{{- end }}
+{{- end }}
+
+{{- if .Values.gcloud.enabled }}
+{{- if .Values.gcloud.kubernetesEngine.enabled }}
+
+GoogleKubernetesEngine CR was automatically created during the installation.
+{{- else }}
+
+GoogleKubernetesEngine CR is NOT automatically created. To create it manually:
+
+   kubectl apply -f - <<EOF
+   apiVersion: infrastructure.opendatahub.io/v1alpha1
+   kind: GoogleKubernetesEngine
+   metadata:
+     name: default-googlekubernetesengine
+   spec:
+     dependencies:
+       gatewayAPI:
+         configuration: {}
+         managementPolicy: Managed
+       lws:
+         configuration:
+           namespace: openshift-lws-operator
+         managementPolicy: Unmanaged
+       sailOperator:
+         configuration:
+           namespace: istio-system
+         managementPolicy: Managed
+       rhcl:
+         configuration:
+           operatorNamespace: kuadrant-operators
+           operandNamespace: kuadrant-system
+         managementPolicy: Unmanaged
    EOF
 {{- end }}
 {{- end }}

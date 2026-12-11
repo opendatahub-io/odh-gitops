@@ -1013,6 +1013,25 @@ charts:
           - aws.enabled=true
           - components.kserve.gateway.allowedRoutes.namespaces.from=Same
 
+      - name: gcloud
+        setFlags:
+          - gcloud.enabled=true
+          - components.kserve.gateway.allowedRoutes.namespaces.from=Same
+
+      - name: gcloud-with-pull-secret
+        setFlags:
+          - gcloud.enabled=true
+          - imagePullSecret.dockerConfigJson=testauth
+          - components.kserve.gateway.allowedRoutes.namespaces.from=Same
+
+      - name: gcloud-with-all-deps-managed
+        setFlags:
+          - gcloud.enabled=true
+          - imagePullSecret.dockerConfigJson=testauth
+          - gcloud.kubernetesEngine.spec.dependencies.lws.managementPolicy=Managed
+          - gcloud.kubernetesEngine.spec.dependencies.rhcl.managementPolicy=Managed
+          - components.kserve.gateway.allowedRoutes.namespaces.from=Same
+
       - name: azure-without-cert-manager
         setFlags:
           - azure.enabled=true

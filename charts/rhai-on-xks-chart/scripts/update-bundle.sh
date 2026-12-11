@@ -30,13 +30,14 @@ XKS_GATEWAY_CHART_DIR="$(cd "${CHART_DIR}/../dependencies/xks-gateway" && pwd)"
 NAMESPACE="redhat-ods-operator"
 
 # helmtemplate-generator Go module
-HELMTEMPLATE_GENERATOR_PKG="github.com/davidebianchi/helmtemplate-generator@973126b06de3511e82325428c5948a163d7d5c1e"
+HELMTEMPLATE_GENERATOR_PKG="github.com/davidebianchi/helmtemplate-generator@v0.0.0-20260731094816-973126b06de3"
 
 # Cloud mappings: <cloud_name> <kustomize_subdir> <output_subdir>
 CLOUD_TARGETS=(
     "azure azure cloudmanager/azure"
     "coreweave coreweave cloudmanager/coreweave"
     "aws aws cloudmanager/aws"
+    "gcloud gcloud cloudmanager/gcloud"
 )
 
 # Defaults
@@ -126,7 +127,7 @@ echo "Generating kustomization.yaml from templates..."
 # Generate main operator kustomization (creates config/rhoai/manager/kustomization.yaml)
 make -C "${ODH_OPERATOR_DIR}" manager-kustomization ODH_PLATFORM_TYPE=rhoai
 # Generate cloudmanager kustomizations
-for cloud in azure coreweave aws; do
+for cloud in azure coreweave aws gcloud; do
     cp -f "${ODH_OPERATOR_DIR}/config/cloudmanager/${cloud}/manager/kustomization.yaml.in" \
           "${ODH_OPERATOR_DIR}/config/cloudmanager/${cloud}/manager/kustomization.yaml"
 done

@@ -2,7 +2,7 @@
 
 ![Version: 3.6.0](https://img.shields.io/badge/Version-3.6.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 3.6.0](https://img.shields.io/badge/AppVersion-3.6.0-informational?style=flat-square)
 
-RHAI on XKS Helm chart for non-OLM installation on non-OpenShift Kubernetes services (AWS, Azure, CoreWeave).
+RHAI on XKS Helm chart for non-OLM installation on non-OpenShift Kubernetes services (AWS, Azure, GKE, CoreWeave).
 
 ## Requirements
 
@@ -96,6 +96,25 @@ RHAI on XKS Helm chart for non-OLM installation on non-OpenShift Kubernetes serv
 | gateway.tls.enabled | bool | `true` |  |
 | gateway.tls.issuerRef.kind | string | `"ClusterIssuer"` |  |
 | gateway.tls.issuerRef.name | string | `"rhai-ca-issuer"` |  |
+| gcloud.cloudManager.image | string | `"quay.io/opendatahub/opendatahub-operator:latest"` |  |
+| gcloud.cloudManager.imagePullPolicy | string | `"Always"` |  |
+| gcloud.cloudManager.namespace | string | `"rhai-cloudmanager-system"` |  |
+| gcloud.cloudManager.replicas | int | `1` |  |
+| gcloud.cloudManager.resources.limits.cpu | string | `"500m"` |  |
+| gcloud.cloudManager.resources.limits.memory | string | `"1Gi"` |  |
+| gcloud.cloudManager.resources.requests.cpu | string | `"100m"` |  |
+| gcloud.cloudManager.resources.requests.memory | string | `"256Mi"` |  |
+| gcloud.enabled | bool | `false` |  |
+| gcloud.kubernetesEngine.enabled | bool | `true` |  |
+| gcloud.kubernetesEngine.spec.dependencies.gatewayAPI.configuration | object | `{}` |  |
+| gcloud.kubernetesEngine.spec.dependencies.gatewayAPI.managementPolicy | string | `"Managed"` |  |
+| gcloud.kubernetesEngine.spec.dependencies.lws.configuration.namespace | string | `"openshift-lws-operator"` |  |
+| gcloud.kubernetesEngine.spec.dependencies.lws.managementPolicy | string | `"Unmanaged"` |  |
+| gcloud.kubernetesEngine.spec.dependencies.rhcl.configuration.operandNamespace | string | `"kuadrant-system"` |  |
+| gcloud.kubernetesEngine.spec.dependencies.rhcl.configuration.operatorNamespace | string | `"kuadrant-operators"` |  |
+| gcloud.kubernetesEngine.spec.dependencies.rhcl.managementPolicy | string | `"Unmanaged"` |  |
+| gcloud.kubernetesEngine.spec.dependencies.sailOperator.configuration.namespace | string | `"istio-system"` |  |
+| gcloud.kubernetesEngine.spec.dependencies.sailOperator.managementPolicy | string | `"Managed"` |  |
 | hooks.cliImage | string | `"registry.redhat.io/openshift4/ose-cli-rhel9:v4.20@sha256:11d63d113e970c5e219e721cee81ad6bd271971e04a024c45f38f699d5354573"` |  |
 | hooks.postInstallCrs.enabled | bool | `true` |  |
 | hooks.resources.limits.cpu | string | `"200m"` |  |

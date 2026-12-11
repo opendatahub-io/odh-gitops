@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cloud_provider: [azure, coreweave, aws]
+        cloud_provider: [azure, coreweave, aws, gcloud]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -103,6 +103,9 @@ jobs:
           elif [ "${{ matrix.cloud_provider }}" = "aws" ]; then
             echo "=== AWSKubernetesEngine CR ==="
             kubectl get awskubernetesengines.infrastructure.opendatahub.io -A -o yaml 2>/dev/null || echo "No AWSKubernetesEngine CRs found"
+          elif [ "${{ matrix.cloud_provider }}" = "gcloud" ]; then
+            echo "=== GoogleKubernetesEngine CR ==="
+            kubectl get googlekubernetesengines.infrastructure.opendatahub.io -A -o yaml 2>/dev/null || echo "No GoogleKubernetesEngine CRs found"
           fi
           echo ""
           echo "=== GatewayConfig CR ==="

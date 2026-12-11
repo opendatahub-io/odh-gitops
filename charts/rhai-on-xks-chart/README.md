@@ -1,8 +1,8 @@
 # RHAI on XKS Helm Chart
 
-Red Hat AI Inference Helm chart for non-OLM installation on external Kubernetes services (AWS, Azure, CoreWeave).
+Red Hat AI Inference Helm chart for non-OLM installation on external Kubernetes services (AWS, Azure, GKE, CoreWeave).
 
-This chart installs the RHAI operator and its cloud manager components. Exactly one cloud provider (AWS, Azure, or CoreWeave) must be enabled.
+This chart installs the RHAI operator and its cloud manager components. Exactly one cloud provider (AWS, Azure, GKE, or CoreWeave) must be enabled.
 
 ## Table of Contents
 
@@ -15,6 +15,7 @@ This chart installs the RHAI operator and its cloud manager components. Exactly 
   - [Installation](#installation)
     - [AWS](#aws)
     - [Azure](#azure)
+    - [GKE](#gke)
     - [CoreWeave](#coreweave)
   - [How It Works](#how-it-works)
     - [Inference Gateway](#inference-gateway)
@@ -92,6 +93,17 @@ helm upgrade rhaii ./charts/rhai-on-xks-chart/ \
   --install --create-namespace \
   --namespace rhai-gitops \
   --set azure.enabled=true \
+  --set-json 'components.kserve.gateway.allowedRoutes.namespaces={"from":"Selector","selector":{"matchLabels":{"inference-gateway-access":"true"}}}' \
+  --set-file imagePullSecret.dockerConfigJson=/path/to/auth.json
+```
+
+### GKE
+
+```bash
+helm upgrade rhaii ./charts/rhai-on-xks-chart/ \
+  --install --create-namespace \
+  --namespace rhai-gitops \
+  --set gcloud.enabled=true \
   --set-json 'components.kserve.gateway.allowedRoutes.namespaces={"from":"Selector","selector":{"matchLabels":{"inference-gateway-access":"true"}}}' \
   --set-file imagePullSecret.dockerConfigJson=/path/to/auth.json
 ```
@@ -275,7 +287,7 @@ When using a custom applications namespace, keep it to 55 characters or fewer so
 
 ## Managed Dependencies
 
-The KubernetesEngine CRs (AWS, Azure, or CoreWeave) manage the following dependencies. Each can be set to `Managed` (operator handles installation and lifecycle) or `Unmanaged` (you manage it yourself):
+The KubernetesEngine CRs (AWS, Azure, GKE, or CoreWeave) manage the following dependencies. Each can be set to `Managed` (operator handles installation and lifecycle) or `Unmanaged` (you manage it yourself):
 
 | Dependency | Description |
 | --- | --- |
@@ -403,6 +415,11 @@ kubectl delete crd azurekubernetesengines.infrastructure.opendatahub.io
 **CoreWeave:**
 ```bash
 kubectl delete crd coreweavekubernetesengines.infrastructure.opendatahub.io
+```
+
+**GKE:**
+```bash
+kubectl delete crd googlekubernetesengines.infrastructure.opendatahub.io
 ```
 
 ### Clean up namespaces

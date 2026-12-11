@@ -508,6 +508,25 @@
         }
       }
     },
+    "gcloud": {
+      "type": "object",
+      "description": "Google Cloud GKE configuration",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable GKE cloud manager resources",
+          "default": false
+        },
+        "cloudManager": {
+          "$ref": "#/$defs/cloudManager",
+          "description": "GKE Cloud Manager configuration"
+        },
+        "kubernetesEngine": {
+          "$ref": "#/$defs/kubernetesEngine",
+          "description": "GoogleKubernetesEngine CR configuration"
+        }
+      }
+    },
     "cert-manager-operator": {
       "type": "object",
       "description": "cert-manager operator subchart configuration",
