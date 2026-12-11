@@ -108,6 +108,26 @@ Additional configuration is needed to enable TLS for Authorino. This is done in 
    kubectl get authorino authorino -n <kuadrant-namespace> -o jsonpath='{.spec.listener.tls}'
    ```
 
+##### NVIDIA GPU Operator
+
+The NVIDIA GPU Operator is optional. When enabling it, install its dependency
+component and wait for the operator and `ClusterPolicy` CRD before applying the
+GPU Operator configuration:
+
+```bash
+kubectl apply -k dependencies/operators/nvidia-gpu-operator
+kubectl wait --for=condition=Established crd/clusterpolicies.nvidia.com --timeout=5m
+kubectl apply -k configurations/nvidia-gpu-operator
+```
+
+The GPU Operator component owns the `rhoai-dcgm-metrics` ConfigMap in
+`nvidia-gpu-operator`. It retains the baseline health metrics and adds XID and
+volatile ECC fields as gauges. The `gpu-cluster-policy` references this
+ConfigMap and enables its ServiceMonitor. Do not add the raw clock-event
+bitmask field to this CSV; the exporter rejects it. Keep the component and
+configuration in the same GitOps source so a fresh install or reconciliation
+restores the ConfigMap before the ClusterPolicy references it.
+
 ##### MariaDB Operator
 
 MariaDB operator is an optional dependency in case the user is planning to use TrustyAI with Database mode.
