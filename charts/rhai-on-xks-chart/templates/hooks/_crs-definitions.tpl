@@ -19,6 +19,11 @@ coreweave:
   keResource: coreweavekubernetesengines
   keResourceSingular: coreweavekubernetesengine
   keName: default-coreweavekubernetesengine
+gcloud:
+  keKind: GoogleKubernetesEngine
+  keResource: googlekubernetesengines
+  keResourceSingular: googlekubernetesengine
+  keName: default-googlekubernetesengine
 {{- end -}}
 
 {{/*

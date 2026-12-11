@@ -1,0 +1,106 @@
+{{- if .Values.gcloud.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    control-plane: controller-manager
+    name: gcloud-cloud-manager-operator
+  name: gcloud-cloud-manager-operator
+  namespace: {{ .Values.gcloud.cloudManager.namespace }}
+spec:
+  replicas: {{ .Values.gcloud.cloudManager.replicas }}
+  selector:
+    matchLabels:
+      control-plane: controller-manager
+      name: gcloud-cloud-manager-operator
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: manager
+      labels:
+        control-plane: controller-manager
+        name: gcloud-cloud-manager-operator
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/os
+                    operator: In
+                    values:
+                      - linux
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: name
+                      operator: In
+                      values:
+                        - gcloud-cloud-manager-operator
+                topologyKey: kubernetes.io/hostname
+              weight: 100
+      containers:
+        - args:
+            - gcloud
+            - --health-probe-bind-address=:8081
+            - --metrics-bind-address=0.0.0.0:8080
+            - --leader-elect
+          command:
+            - /cloudmanager
+          env:
+            - name: RHAI_OPERATOR_NAMESPACE
+              value: {{ .Values.rhaiOperator.namespace }}
+            - name: RHAI_WEBHOOK_CERT_SECRET_NAME
+              value: rhai-operator-controller-webhook-cert
+            - name: RHAI_WEBHOOK_SERVICE_NAME
+              value: rhai-operator-webhook-service
+            - name: RHAI_WEBHOOK_CERT_NAME
+              value: rhai-operator-webhook-cert
+            - name: RHAI_CA_SECRET_NAME
+              value: rhai-ca
+            - name: RHAI_CA_SECRET_NAMESPACE
+              value: cert-manager
+            - name: RHAI_ISSUER_REF_NAME
+              value: rhai-ca-issuer
+            - name: OPERATOR_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: DEFAULT_CHARTS_PATH
+              value: /opt/charts
+          image: {{ .Values.gcloud.cloudManager.image }}
+          imagePullPolicy: {{ .Values.gcloud.cloudManager.imagePullPolicy }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          name: manager
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.gcloud.cloudManager.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: gcloud-cloud-manager-operator
+      terminationGracePeriodSeconds: 10
+{{- end }}
