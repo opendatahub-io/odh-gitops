@@ -15,7 +15,7 @@
 # Environment variables:
 #   RELEASE_NAME     - Helm release name (default: rhai-on-xks)
 #   NAMESPACE        - Helm release namespace (default: rhai-on-xks)
-#   CLOUD_PROVIDER   - Cloud provider: azure, coreweave, or aws (default: azure)
+#   CLOUD_PROVIDER   - Cloud provider: azure, coreweave, aws, or gcloud (default: azure)
 #   TIMEOUT          - Max wait time in seconds per check (default: 300)
 #   CHART            - Path to chart directory (default: ./charts/rhai-on-xks-chart)
 #   VALUES_FILE      - Extra values file for helm deploy (default: empty)
