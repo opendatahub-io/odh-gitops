@@ -116,17 +116,23 @@ GPU Operator configuration:
 
 ```bash
 kubectl apply -k dependencies/operators/nvidia-gpu-operator
+kubectl wait --for=create crd/clusterpolicies.nvidia.com --timeout=5m
 kubectl wait --for=condition=Established crd/clusterpolicies.nvidia.com --timeout=5m
 kubectl apply -k configurations/nvidia-gpu-operator
 ```
 
 The GPU Operator component owns the `rhoai-dcgm-metrics` ConfigMap in
-`nvidia-gpu-operator`. It retains the baseline health metrics and adds XID and
-volatile ECC fields as gauges. The `gpu-cluster-policy` references this
-ConfigMap and enables its ServiceMonitor. Do not add the raw clock-event
-bitmask field to this CSV; the exporter rejects it. Keep the component and
-configuration in the same GitOps source so a fresh install or reconciliation
-restores the ConfigMap before the ClusterPolicy references it.
+`nvidia-gpu-operator`. Its CSV preserves the GPU Operator v25.10 DCGM Exporter
+defaults, including XID, and enables volatile single-bit and double-bit ECC
+totals as counters. The `gpu-cluster-policy` references this ConfigMap and
+enables its ServiceMonitor. Do not add the raw clock-event bitmask field to
+this CSV; the exporter rejects it. Keep the component and configuration in
+the same GitOps source so a fresh install or reconciliation restores the
+ConfigMap before the ClusterPolicy references it.
+
+Helm users who configure `dependencies.nvidiaGPUOperator.config.spec.dcgmExporter.config.name`
+as `rhoai-dcgm-metrics` also get this ConfigMap rendered in the configured GPU
+Operator namespace.
 
 ##### MariaDB Operator
 
