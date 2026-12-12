@@ -64,6 +64,7 @@ DASHBOARD_CR_NAME="default-dashboard"
 # Deployed by the RHAI operator's dashboard module, and by the dashboard-operator on xKS.
 DASHBOARD_OPERATOR_DEPLOYMENT="dashboard-operator"
 DASHBOARD_XKS_RESOURCE="rhaii-dashboard"
+RHAII_DASHBOARD_IMAGE_ENV="RELATED_IMAGE_ODH_RHAII_DASHBOARD_IMAGE"
 
 # ─── Colors ─────────────────────────────────────────────────────────────────
 
@@ -452,6 +453,28 @@ assert_operator_dashboard_module_state() {
     pass "RHAI_DISABLE_DASHBOARD_MODULE=${expected} on the RHAI operator"
   else
     fail "Expected RHAI_DISABLE_DASHBOARD_MODULE=${expected}, got '${value:-<unset>}'"
+  fi
+}
+
+# The dashboard operator receives this image from the RHAI operator. Confirm the
+# E2E related-image override survives Helm rendering before testing its XKS bundle.
+assert_operator_rhaii_dashboard_image() {
+  local values expected actual
+  if ! values=$(helm get values "$RELEASE_NAME" -n "$NAMESPACE" --all -o json); then
+    fail "Could not read the values of release '${RELEASE_NAME}' in '${NAMESPACE}'"
+    return
+  fi
+  if ! expected=$(jq -er --arg name "$RHAII_DASHBOARD_IMAGE_ENV" \
+    '.rhaiOperator.relatedImages[] | select(.name == $name).value' <<< "$values"); then
+    fail "Release does not define ${RHAII_DASHBOARD_IMAGE_ENV}"
+    return
+  fi
+  actual=$(kubectl get deployment rhai-operator -n redhat-ods-operator \
+    -o jsonpath="{.spec.template.spec.containers[0].env[?(@.name==\"${RHAII_DASHBOARD_IMAGE_ENV}\")].value}" 2>/dev/null)
+  if [[ "$actual" == "$expected" ]]; then
+    pass "RHAI operator received ${RHAII_DASHBOARD_IMAGE_ENV}"
+  else
+    fail "Expected ${RHAII_DASHBOARD_IMAGE_ENV}='${expected}', got '${actual:-<unset>}'"
   fi
 }
 

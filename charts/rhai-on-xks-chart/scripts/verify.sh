@@ -361,6 +361,7 @@ test_8_dashboard_lifecycle() {
   fi
 
   assert_operator_dashboard_module_state "false"
+  assert_operator_rhaii_dashboard_image
   assert_platform_module_state "dashboard" "Managed"
   assert_exists "CRD ${DASHBOARD_CRD}" "crd/${DASHBOARD_CRD}"
   wait_for_deployment "$DASHBOARD_OPERATOR_DEPLOYMENT" "$APPS_NS" || return 1
