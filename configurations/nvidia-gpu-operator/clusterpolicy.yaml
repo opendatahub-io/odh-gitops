@@ -26,6 +26,10 @@ spec:
     enabled: true
   dcgmExporter:
     enabled: true
+    serviceMonitor:
+      enabled: true
+    config:
+      name: rhoai-dcgm-metrics
     env:
       - name: DCGM_EXPORTER_KUBERNETES
         value: "true"

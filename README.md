@@ -108,6 +108,32 @@ Additional configuration is needed to enable TLS for Authorino. This is done in 
    kubectl get authorino authorino -n <kuadrant-namespace> -o jsonpath='{.spec.listener.tls}'
    ```
 
+##### NVIDIA GPU Operator
+
+The NVIDIA GPU Operator is optional. When enabling it, install its dependency
+component and wait for the operator and `ClusterPolicy` CRD before applying the
+GPU Operator configuration:
+
+```bash
+kubectl apply -k dependencies/operators/nvidia-gpu-operator
+kubectl wait --for=create crd/clusterpolicies.nvidia.com --timeout=5m
+kubectl wait --for=condition=Established crd/clusterpolicies.nvidia.com --timeout=5m
+kubectl apply -k configurations/nvidia-gpu-operator
+```
+
+The GPU Operator component owns the `rhoai-dcgm-metrics` ConfigMap in
+`nvidia-gpu-operator`. Its CSV preserves the GPU Operator v25.10 DCGM Exporter
+defaults, including XID, and enables volatile single-bit and double-bit ECC
+totals as counters. The `gpu-cluster-policy` references this ConfigMap and
+enables its ServiceMonitor. Do not add the raw clock-event bitmask field to
+this CSV; the exporter rejects it. Keep the component and configuration in
+the same GitOps source so a fresh install or reconciliation restores the
+ConfigMap before the ClusterPolicy references it.
+
+Helm users who configure `dependencies.nvidiaGPUOperator.config.spec.dcgmExporter.config.name`
+as `rhoai-dcgm-metrics` also get this ConfigMap rendered in the configured GPU
+Operator namespace.
+
 ##### MariaDB Operator
 
 MariaDB operator is an optional dependency in case the user is planning to use TrustyAI with Database mode.
