@@ -182,10 +182,11 @@ A Helm chart for installing ODH/RHOAI dependencies and component configurations
 | operator.odh | object | `{"applicationsNamespace":"opendatahub","monitoringNamespace":"opendatahub","olm":{"channel":"fast-3","createNamespace":true,"name":"opendatahub-operator","namespace":"opendatahub-operator-system","source":"community-operators"}}` | ODH operator settings |
 | operator.rhoai | object | `{"applicationsNamespace":"redhat-ods-applications","monitoringNamespace":"redhat-ods-monitoring","olm":{"channel":"beta","createNamespace":true,"name":"rhods-operator","namespace":"redhat-ods-operator","source":"redhat-operators"}}` | RHOAI operator settings |
 | operator.type | string | `"odh"` | Operator type: odh (Open Data Hub) or rhoai (Red Hat OpenShift AI) |
-| praxis-gateway | object | `{"fullnameOverride":"grid-gateway","image":{"digest":"sha256:69e6fb455d6e9cfad7d8cc9adeb9c12702189c4eea354ed70b60934775f09471"}}` | AI Grid gateway (Praxis) |
+| praxis-gateway | object | `{"fullnameOverride":"grid-gateway","image":{"digest":"sha256:69e6fb455d6e9cfad7d8cc9adeb9c12702189c4eea354ed70b60934775f09471","flavor":"grid-gateway"}}` | AI Grid gateway (Praxis) |
 | praxis-gateway.fullnameOverride | string | `"grid-gateway"` | Stable resource names, independent of the release name |
 | praxis-gateway.image.digest | string | `"sha256:69e6fb455d6e9cfad7d8cc9adeb9c12702189c4eea354ed70b60934775f09471"` | Grid v0.3.2. The platform's related image replaces it downstream. |
-| praxis-provider-gateway | object | `{}` | AI Grid provider gateway for inference sites; a profile alias of praxis-gateway |
+| praxis-provider-gateway | object | `{"image":{"repository":"ghcr.io/praxis-proxy/ai","tag":""}}` | AI Grid provider gateway for inference sites; a profile alias of praxis-gateway |
+| praxis-provider-gateway.image.repository | string | `"ghcr.io/praxis-proxy/ai"` | The Praxis AI image, until a profile selects the Grid build. An empty tag uses the chart appVersion. |
 | profile | string | `"default"` | Deploy profile: provides defaults for any chart or vendored-subchart value. Options: default (all Removed), rhaii (inference), maas, ai-grid-ingress (Grid ingress), ai-grid-inference (AI Grid inference site: KServe and the Grid operator, no MaaS or Grid runtimes) Explicit non-null user values override the profile. |
 | services.monitoring | object | `{"dependencies":{"certManager":true,"clusterObservability":true,"loki":true,"opentelemetry":true,"tempo":true},"dsci":{"alerting":{},"logs":{},"managementState":null,"metrics":{},"traces":{},"usageLogs":{}}}` | Monitoring service configuration |
 | services.monitoring.dsci.managementState | string | `nil` | Management state for monitoring. Null uses profile default or Removed. |

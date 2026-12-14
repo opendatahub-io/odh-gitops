@@ -755,9 +755,14 @@ praxis-gateway:
   image:
     # -- Grid v0.3.2. The platform's related image replaces it downstream.
     digest: sha256:69e6fb455d6e9cfad7d8cc9adeb9c12702189c4eea354ed70b60934775f09471
+    flavor: grid-gateway
 
 # -- AI Grid provider gateway for inference sites; a profile alias of praxis-gateway
-praxis-provider-gateway: {}
+praxis-provider-gateway:
+  image:
+    # -- The Praxis AI image, until a profile selects the Grid build. An empty tag uses the chart appVersion.
+    repository: ghcr.io/praxis-proxy/ai
+    tag: ""
 
 # =============================================================================
 # Subcharts

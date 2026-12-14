@@ -88,8 +88,8 @@ for name, helpers in {
             '{{- $auto := and (eq $e "auto") (not $override)')
     path.write_text(source)
 
-# The parent only ships the Grid gateway build, so make it the vendored default.
-# The parent then pins a digest alone, as it does for grid-enrollment.
+# Default the vendored gateway to the Grid build, so the parent pins a digest alone,
+# as it does for grid-enrollment. The chart derives the flavor from the repository.
 gateway = ROOT / "charts/rhai-on-openshift-chart/charts/praxis-gateway"
 version = re.search(r'^version:\s*"?([^"\s]+)"?\s*$', (gateway / "Chart.yaml").read_text(), re.M)
 if not version:
@@ -103,7 +103,6 @@ block = image.group(0)
 for key, value in {
     "repository": "ghcr.io/praxis-proxy/grid-gateway",
     "tag": f'"v{version.group(1)}"',
-    "flavor": "grid-gateway",
 }.items():
     block, count = re.subn(rf"^  {key}:.*$", f"  {key}: {value}", block, flags=re.M)
     if count != 1:

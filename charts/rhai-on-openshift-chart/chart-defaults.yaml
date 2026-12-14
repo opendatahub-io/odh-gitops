@@ -589,10 +589,10 @@ praxis-provider-gateway:
       tcpSocket: {}
   image:
     digest: ""
-    flavor: grid-gateway
+    flavor: ai
     pullPolicy: IfNotPresent
-    repository: ghcr.io/praxis-proxy/grid-gateway
-    tag: v0.3.2
+    repository: ghcr.io/praxis-proxy/ai
+    tag: ""
   imagePullSecrets: []
   imageUser:
     enabled: auto

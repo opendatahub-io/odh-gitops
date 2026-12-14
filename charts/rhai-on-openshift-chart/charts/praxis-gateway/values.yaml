@@ -16,7 +16,7 @@ image:
   pullPolicy: "IfNotPresent"
   # -- ai (praxis-proxy/ai) or grid-gateway, the grid build that the render provider role and
   # praxisConfig.render.gridServing need.
-  flavor: grid-gateway
+  flavor: ai
 
 # -- Pull secrets for private registries.
 imagePullSecrets: []

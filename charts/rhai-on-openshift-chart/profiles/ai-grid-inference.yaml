@@ -143,6 +143,8 @@ praxis-provider-gateway:
   fullnameOverride: grid-provider-gateway
 
   image:
+    flavor: grid-gateway
+    repository: ghcr.io/praxis-proxy/grid-gateway
     digest: sha256:69e6fb455d6e9cfad7d8cc9adeb9c12702189c4eea354ed70b60934775f09471
 
   grid:
