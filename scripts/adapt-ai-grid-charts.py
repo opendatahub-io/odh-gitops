@@ -87,25 +87,3 @@ for name, helpers in {
             '(dict "root" . "name" "RELATED_IMAGE_ODH_PRAXIS_AI_GRID_GATEWAY_IMAGE") -}}\n'
             '{{- $auto := and (eq $e "auto") (not $override)')
     path.write_text(source)
-
-# The parent only ships the Grid gateway build, so make it the vendored default.
-# The parent then pins a digest alone, as it does for grid-enrollment.
-gateway = ROOT / "charts/rhai-on-openshift-chart/charts/praxis-gateway"
-version = re.search(r'^version:\s*"?([^"\s]+)"?\s*$', (gateway / "Chart.yaml").read_text(), re.M)
-if not version:
-    raise ValueError("Cannot read the praxis-gateway chart version")
-values_path = gateway / "values.yaml"
-values = values_path.read_text()
-image = re.search(r"^image:\n(?:(?:  .*)?\n)+", values, re.M)
-if not image:
-    raise ValueError("Cannot find the praxis-gateway image defaults")
-block = image.group(0)
-for key, value in {
-    "repository": "ghcr.io/praxis-proxy/grid-gateway",
-    "tag": f'"v{version.group(1)}"',
-    "flavor": "grid-gateway",
-}.items():
-    block, count = re.subn(rf"^  {key}:.*$", f"  {key}: {value}", block, flags=re.M)
-    if count != 1:
-        raise ValueError(f"Cannot set the praxis-gateway image.{key} default")
-values_path.write_text(values[:image.start()] + block + values[image.end():])
