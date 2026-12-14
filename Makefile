@@ -156,8 +156,11 @@ apply: kustomize ## Apply kustomize directory as passed as argument
 	@echo "Kustomization $(FOLDER) applied successfully! ✓"
 
 .PHONY: apply-and-verify-dependencies
+SKIP_AGENT_SANDBOX_OPERATOR ?= false
+DEPENDENCIES_FOLDER := $(if $(filter true,$(SKIP_AGENT_SANDBOX_OPERATOR)),dependencies/operators/common,dependencies)
+
 apply-and-verify-dependencies: kustomize ## Apply and verify dependencies
-	@$(MAKE) apply FOLDER=dependencies
+	@$(MAKE) apply FOLDER=$(DEPENDENCIES_FOLDER)
 	@bash ./scripts/verify-dependencies.sh
 	@$(MAKE) apply FOLDER=configurations
 	@echo "All dependencies and configurations applied successfully! ✓"
@@ -176,8 +179,8 @@ remove-all-dependencies:
 	@echo "Removing all dependencies..."
 	@bash ./scripts/remove-dependencies-pre.sh
 	@$(MAKE) remove FOLDER=configurations
-	@$(MAKE) remove FOLDER=dependencies
-	@bash ./scripts/remove-dependencies-post.sh
+	@$(MAKE) remove FOLDER=$(DEPENDENCIES_FOLDER)
+	@SKIP_AGENT_SANDBOX_OPERATOR=$(SKIP_AGENT_SANDBOX_OPERATOR) bash ./scripts/remove-dependencies-post.sh
 	@echo "All dependencies removed successfully! ✓"
 
 .PHONY: prepare-authorino-tls
