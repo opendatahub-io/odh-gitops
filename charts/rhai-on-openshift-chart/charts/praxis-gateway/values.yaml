@@ -7,16 +7,16 @@ replicaCount: 1
 # -- Gateway container image settings.
 image:
   # -- Image repository.
-  repository: ghcr.io/praxis-proxy/ai
+  repository: ghcr.io/praxis-proxy/grid-gateway
   # -- Image tag. Used when digest is empty.
-  tag: "0.7.0"
+  tag: "v0.3.2"
   # -- Immutable image digest (sha256:<64 hex>). When set, tag is ignored.
   digest: ""
   # -- Image pull policy.
   pullPolicy: "IfNotPresent"
   # -- ai (praxis-proxy/ai) or grid-gateway, the grid build that the render provider role and
   # praxisConfig.render.gridServing need.
-  flavor: ai
+  flavor: grid-gateway
 
 # -- Pull secrets for private registries.
 imagePullSecrets: []

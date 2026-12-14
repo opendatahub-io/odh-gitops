@@ -753,11 +753,8 @@ praxis-gateway:
   # -- Stable resource names, independent of the release name
   fullnameOverride: grid-gateway
   image:
-    # -- Use the Grid gateway build, which includes Grid routing filters.
-    repository: ghcr.io/praxis-proxy/grid-gateway
-    tag: v0.3.2
+    # -- Grid v0.3.2. The platform's related image replaces it downstream.
     digest: sha256:69e6fb455d6e9cfad7d8cc9adeb9c12702189c4eea354ed70b60934775f09471
-    flavor: grid-gateway
 
 # -- AI Grid provider gateway for inference sites; a profile alias of praxis-gateway
 praxis-provider-gateway: {}
