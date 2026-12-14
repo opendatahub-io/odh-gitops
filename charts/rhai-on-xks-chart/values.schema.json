@@ -393,6 +393,21 @@
               }
             }
           }
+        },
+        "dashboard": {
+          "type": "object",
+          "description": "Dashboard module configuration",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Enable the dashboard module and create the Dashboard CR 'default-dashboard' via post-install hook",
+              "default": false
+            },
+            "spec": {
+              "type": "object",
+              "description": "Dashboard CR spec"
+            }
+          }
         }
       }
     },

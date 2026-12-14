@@ -4080,7 +4080,7 @@ metadata:
     helm.sh/chart: HELM_CHART_VERSION_REDACTED
     app.kubernetes.io/managed-by: Helm
   annotations:
-    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook: post-install,post-upgrade,post-rollback
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 
 ---
@@ -4145,6 +4145,24 @@ data:
   .dockerconfigjson: dGVzdGF1dGg=
 
 ---
+# Source: rhai-on-xks-chart/templates/hooks/pre-upgrade-delete-crs-job.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: rhai-pre-upgrade-delete-crs-pull-secret
+  namespace: default
+  labels:
+    helm.sh/chart: HELM_CHART_VERSION_REDACTED
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "-4"
+type: kubernetes.io/dockerconfigjson
+data:
+  .dockerconfigjson: dGVzdGF1dGg=
+
+---
 # Source: rhai-on-xks-chart/templates/hooks/pre-upgrade-migrate-certmanager-job.yaml
 apiVersion: v1
 kind: Secret
@@ -4172,7 +4190,7 @@ metadata:
     helm.sh/chart: HELM_CHART_VERSION_REDACTED
     app.kubernetes.io/managed-by: Helm
   annotations:
-    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook: post-install,post-upgrade,post-rollback
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 rules:
   - apiGroups:
@@ -4262,6 +4280,13 @@ metadata:
     helm.sh/hook: pre-delete
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 rules:
+  # Component CR deletes skip CRDs that were never registered.
+  - apiGroups:
+      - apiextensions.k8s.io
+    resources:
+      - customresourcedefinitions
+    verbs:
+      - get
   - apiGroups:
       - components.platform.opendatahub.io
     resources:
@@ -4311,6 +4336,9 @@ rules:
     verbs: [get]
   - apiGroups: [components.platform.opendatahub.io]
     resources: [aigateways]
+    verbs: [get, list, watch, delete]
+  - apiGroups: [components.platform.opendatahub.io]
+    resources: [dashboards]
     verbs: [get, list, watch, delete]
 
 ---
@@ -4383,7 +4411,7 @@ metadata:
     helm.sh/chart: HELM_CHART_VERSION_REDACTED
     app.kubernetes.io/managed-by: Helm
   annotations:
-    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook: post-install,post-upgrade,post-rollback
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -4517,7 +4545,7 @@ metadata:
     helm.sh/chart: HELM_CHART_VERSION_REDACTED
     app.kubernetes.io/managed-by: Helm
   annotations:
-    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook: post-install,post-upgrade,post-rollback
     helm.sh/hook-weight: "1"
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 spec:
@@ -4610,6 +4638,8 @@ spec:
               spec:
                 modules:
                   aigateway:
+                    managementState: Removed
+                  dashboard:
                     managementState: Removed
                   kserve:
                     managementState: Managed
@@ -4899,8 +4929,19 @@ spec:
             - -c
             - |
               set -euo pipefail
-              echo "Deleting Kserve CR 'default-kserve'..."
-              kubectl delete kserve default-kserve --ignore-not-found --timeout=300s
+              crd_name=$(kubectl get crd/kserves.components.platform.opendatahub.io --ignore-not-found -o name)
+              if [[ -n "$crd_name" ]]; then
+                cr_labels=$(kubectl get kserves/default-kserve --ignore-not-found \
+                  -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}{"|"}{.metadata.labels.helm\.sh/chart}')
+                if [[ "$cr_labels" == "Helm|rhai-on-xks-chart-"* ]]; then
+                  echo "Deleting Kserve CR 'default-kserve'..."
+                  kubectl delete kserves.components.platform.opendatahub.io/default-kserve --ignore-not-found --timeout=300s
+                elif [[ -n "$cr_labels" ]]; then
+                  echo "Skipping Kserve CR: not managed by this chart."
+                fi
+              else
+                echo "Skipping Kserve CR: CRD kserves.components.platform.opendatahub.io is not installed."
+              fi
               echo "Deleting Platform CR 'default'..."
               kubectl delete platform default --ignore-not-found --timeout=300s
               echo "Deleting AWSKubernetesEngine CR 'default-awskubernetesengine'..."
@@ -4933,7 +4974,7 @@ spec:
       restartPolicy: Never
       serviceAccountName: rhai-pre-upgrade-delete-crs
       imagePullSecrets:
-        - name: rhai-pull-secret
+        - name: rhai-pre-upgrade-delete-crs-pull-secret
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -4969,6 +5010,18 @@ spec:
                   kubectl delete aigateways/default-aigateway --ignore-not-found --timeout=300s
                 elif [[ -n "$cr_labels" ]]; then
                   echo "Skipping disabled AIGateway CR: not managed by this chart."
+                fi
+              fi
+              crd_name=$(kubectl get crd/dashboards.components.platform.opendatahub.io --ignore-not-found -o name)
+              if [[ -n "$crd_name" ]]; then
+                cr_labels=$(kubectl get dashboards/default-dashboard --ignore-not-found \
+                  -o jsonpath='{.metadata.labels.app\.kubernetes\.io/managed-by}{"|"}{.metadata.labels.helm\.sh/chart}')
+                # Match the chart name across versions so upgrades can clean up older CRs.
+                if [[ "$cr_labels" == "Helm|rhai-on-xks-chart-"* ]]; then
+                  echo "Deleting disabled Dashboard CR..."
+                  kubectl delete dashboards/default-dashboard --ignore-not-found --timeout=300s
+                elif [[ -n "$cr_labels" ]]; then
+                  echo "Skipping disabled Dashboard CR: not managed by this chart."
                 fi
               fi
               echo "Disabled component cleanup complete."

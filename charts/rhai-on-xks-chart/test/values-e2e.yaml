@@ -1,5 +1,7 @@
 # Related image pins are refreshed from manifests-config.yaml (ODH) by update-bundle.sh.
 components:
+  dashboard:
+    enabled: true
   kserve:
     gateway:
       allowedRoutes:
@@ -45,3 +47,5 @@ rhaiOperator:
       value: "quay.io/opendatahub/odh-modelexpress-operator@sha256:52d6860990d1b5574e338846b0cd9077e379901b4c4369f0bd5f4f134b7181c2"
     - name: RELATED_IMAGE_ODH_AI_GATEWAY_CONTROLLER_IMAGE
       value: "quay.io/opendatahub/odh-ai-gateway-controller@sha256:dccdd7e2de11b2c3472a6ee2761f1345b8d9b96fcc2b8fb31a81769e71595e2e"
+    - name: RELATED_IMAGE_ODH_RHAII_DASHBOARD_IMAGE
+      value: quay.io/opendatahub/odh-rhaii-dashboard@sha256:357ecfe3d8d46231263615df912200f0026bbd5b1f83eafceb98c49e2a3a374c

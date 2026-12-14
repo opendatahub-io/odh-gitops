@@ -1034,6 +1034,12 @@ charts:
           - components.kserve.gateway.allowedRoutes.namespaces.from=Same
           - components.aigateway.modelsAsAService.gateway.allowedRoutes.namespaces.from=Same
 
+      - name: azure-with-dashboard
+        setFlags:
+          - azure.enabled=true
+          - components.dashboard.enabled=true
+          - components.kserve.gateway.allowedRoutes.namespaces.from=Same
+
       - name: azure-with-batch-gateway
         setFlags:
           - azure.enabled=true

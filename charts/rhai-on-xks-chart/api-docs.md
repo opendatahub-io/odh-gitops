@@ -67,6 +67,8 @@ RHAI on XKS Helm chart for non-OLM installation on non-OpenShift Kubernetes serv
 | components.aigateway.spec.aiGrid.managementState | string | `"Removed"` |  |
 | components.aigateway.spec.batchGateway.managementState | string | `"Removed"` |  |
 | components.aigateway.spec.modelsAsAService.managementState | string | `"Removed"` |  |
+| components.dashboard.enabled | bool | `false` |  |
+| components.dashboard.spec | object | `{}` |  |
 | components.kserve.enabled | bool | `true` |  |
 | components.kserve.gateway.allowedRoutes.namespaces | object | `{}` |  |
 | components.kserve.gateway.create | bool | `true` |  |

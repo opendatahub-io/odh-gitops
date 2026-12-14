@@ -139,6 +139,14 @@ components:
         allowedRoutes:
           namespaces: {}
 
+  dashboard:
+    # Enable the operator-managed dashboard module and create the Dashboard CR
+    # 'default-dashboard' via post-install hook. The dashboard domain comes from
+    # the Platform contract, so no gateway settings are needed here.
+    enabled: false
+    # Dashboard component CR spec
+    spec: {}
+
 # Azure cloud configuration
 azure:
   enabled: false
