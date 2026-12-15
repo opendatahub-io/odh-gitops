@@ -130,9 +130,30 @@ this CSV; the exporter rejects it. Keep the component and configuration in
 the same GitOps source so a fresh install or reconciliation restores the
 ConfigMap before the ClusterPolicy references it.
 
-Helm users who configure `dependencies.nvidiaGPUOperator.config.spec.dcgmExporter.config.name`
-as `rhoai-dcgm-metrics` also get this ConfigMap rendered in the configured GPU
-Operator namespace.
+The OpenShift Helm chart applies the same DCGM Exporter settings by default when
+the NVIDIA GPU Operator dependency is enabled. It renders the `ClusterPolicy`
+reference and the ConfigMap in the configured GPU Operator namespace. Override
+`dependencies.nvidiaGPUOperator.config.spec.dcgmExporter` to customize those
+settings.
+
+The CSV is based on the DCGM Exporter defaults from the image bundled with the
+supported GPU Operator release. The volatile ECC totals are configured as
+gauges so the current OpenTelemetry Prometheus path preserves their canonical
+metric names. When updating the supported GPU Operator release, identify the
+exact DCGM Exporter image in that release and refresh both manifests from its
+default CSV:
+
+```bash
+scripts/update-dcgm-metrics.sh "$EXPORTER_IMAGE"
+```
+
+Set `EXPORTER_IMAGE` to the exact `nvcr.io/nvidia/k8s/dcgm-exporter` tag or
+digest used by the supported release. The script requires Podman or Docker and
+Python 3, extracts the image's default CSV, preserves its metrics, reapplies the
+RHOAI ECC gauge definitions, and updates the Kustomize and Helm copies. Review
+the resulting diff as part of the release update; do not use the mutable
+`latest` tag. It stops without changing the files if neither supported XID
+metric name is present, so an exporter field rename gets reviewed explicitly.
 
 ##### MariaDB Operator
 

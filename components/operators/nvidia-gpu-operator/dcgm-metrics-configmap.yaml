@@ -42,8 +42,8 @@ data:
     DCGM_FI_DEV_FB_USED, gauge, Framebuffer memory used (in MiB).
     DCGM_FI_DEV_FB_RESERVED, gauge, Framebuffer memory reserved (in MiB).
     # ECC
-    DCGM_FI_DEV_ECC_SBE_VOL_TOTAL, counter, Total number of single-bit volatile ECC errors.
-    DCGM_FI_DEV_ECC_DBE_VOL_TOTAL, counter, Total number of double-bit volatile ECC errors.
+    DCGM_FI_DEV_ECC_SBE_VOL_TOTAL, gauge, Volatile single-bit ECC errors.
+    DCGM_FI_DEV_ECC_DBE_VOL_TOTAL, gauge, Volatile double-bit ECC errors.
     # DCGM_FI_DEV_ECC_SBE_AGG_TOTAL, counter, Total number of single-bit persistent ECC errors.
     # DCGM_FI_DEV_ECC_DBE_AGG_TOTAL, counter, Total number of double-bit persistent ECC errors.
     # Retired pages

@@ -690,43 +690,45 @@ dependencies:
       source: certified-operators
       targetNamespaces:
         - nvidia-gpu-operator
-    # config:
-    #   # -- ClusterPolicy CR spec (user must configure based on their requirements)
-    #   # -- See https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/index.html
-    #   spec:
-    #     # Example configuration (uncomment and modify as needed):
-    #     operator:
-    #       defaultRuntime: crio
-    #     daemonsets:
-    #       priorityClassName: system-node-critical
-    #       tolerations:
-    #         - key: nvidia.com/gpu
-    #           operator: Exists
-    #           effect: NoSchedule
-    #       updateStrategy: RollingUpdate
-    #     driver:
-    #       enabled: true
-    #       repository: nvcr.io/nvidia
-    #       image: driver
-    #       version: "580.65.06"
-    #     toolkit:
-    #       enabled: true
-    #     devicePlugin:
-    #       enabled: true
-    #     dcgm:
-    #       enabled: true
-    #     dcgmExporter:
-    #       enabled: true
-    #       # GPU Operator certified channel v25.10 pod mapping.
-    #       env:
-    #         - name: DCGM_EXPORTER_KUBERNETES
-    #           value: "true"
-    #     gfd:
-    #       enabled: true
-    #     migManager:
-    #       enabled: true
-    #     nodeStatusExporter:
-    #       enabled: true
+    # -- ClusterPolicy settings for DCGM metrics collection.
+    config:
+      spec:
+        operator:
+          defaultRuntime: crio
+        daemonsets:
+          priorityClassName: system-node-critical
+          tolerations:
+            - key: nvidia.com/gpu
+              operator: Exists
+              effect: NoSchedule
+          updateStrategy: RollingUpdate
+        driver:
+          enabled: true
+          repository: nvcr.io/nvidia
+          image: driver
+          version: "580.65.06"
+        toolkit:
+          enabled: true
+        devicePlugin:
+          enabled: true
+        dcgm:
+          enabled: true
+        dcgmExporter:
+          enabled: true
+          serviceMonitor:
+            enabled: true
+          config:
+            name: rhoai-dcgm-metrics
+          # GPU Operator certified channel v25.10 pod mapping.
+          env:
+            - name: DCGM_EXPORTER_KUBERNETES
+              value: "true"
+        gfd:
+          enabled: true
+        migManager:
+          enabled: true
+        nodeStatusExporter:
+          enabled: true
 
 # =============================================================================
 # AI GRID - Managed runtime subcharts vendored from github.com/praxis-proxy/grid.

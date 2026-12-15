@@ -12,5 +12,6 @@ metadata:
     {{- include "rhoai-dependencies.labels" . | nindent 4 }}
 data:
   dcgm-metrics.csv: |-
-{{- .Files.Get "files/dcgm-metrics.csv" | trimSuffix "\n" | nindent 4 }}
+{{- $metrics := .Files.Get "files/dcgm-metrics.csv" | trimSuffix "\n" -}}
+{{- regexReplaceAll "(?m)^ +$" (nindent 4 $metrics) "" }}
 {{- end }}
