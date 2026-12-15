@@ -25,7 +25,7 @@ jobs:
           EVENT_ACTION: ${{ github.event.action }}
           LABEL_NAME: ${{ github.event.label.name }}
         run: |
-          TRUSTED_BOTS=("github-actions[bot]" "red-hat-konflux[bot]" "jira-autofix[bot]")
+          TRUSTED_BOTS=("github-actions[bot]" "red-hat-konflux[bot]" "jira-autofix[bot]" "rhods-devops-app[bot]")
 
           if [[ "$EVENT_NAME" == "push" ]]; then
             echo "Push to main — running automatically"
