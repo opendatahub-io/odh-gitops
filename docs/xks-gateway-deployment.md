@@ -12,10 +12,18 @@ auth gateway on non-OpenShift Kubernetes.
 AKS with managed Microsoft Entra ID is the only validated provider path — the procedure is
 untested on any other xKS platform.
 
+> [!NOTE]
+> The commands in this guide install **RHAI 3.7 EA1** (`v3.7.0-ea1`) chart images, which
+> may not be published yet — the chart in this repository is still version `3.6.0`. If
+> `v3.7.0-ea1` is unavailable, install from a
+> [source checkout](#installing-from-a-source-checkout-development) with a released
+> operator image instead.
+
 This guide deploys the
 [platform auth gateway](../charts/rhai-on-xks-chart/README.md#platform-auth-gateway-optional),
 which handles browser sign-in for user-facing surfaces. The KServe inference gateway is a
-separate gateway, configured with `gateway.*` values.
+separate gateway, configured with `components.kserve.gateway.*` values (`gateway.*` holds
+the shared TLS and hostname settings).
 
 ## Prerequisites
 
@@ -45,8 +53,8 @@ The gateway hostname is `<subdomain>.<domain>`:
 
 ```bash
 export GATEWAY_DOMAIN=example.com        # REPLACE: your DNS zone
-export GATEWAY_SUBDOMAIN=rh-ai           # REPLACE: your prefix
-export GATEWAY_HOST="${GATEWAY_SUBDOMAIN}.${GATEWAY_DOMAIN}"
+export GATEWAY_SUBDOMAIN=rh-ai           # REPLACE: your prefix (empty defaults to rh-ai)
+export GATEWAY_HOST="${GATEWAY_SUBDOMAIN:-rh-ai}.${GATEWAY_DOMAIN}"
 ```
 
 Register a **confidential web client** with your OIDC provider and record its issuer URL
@@ -81,11 +89,23 @@ Install the released chart from the Red Hat registry. The gateway hostname value
 Step 1 are filled in automatically; set the chart version, pull-secret path, cloud
 provider, and your provider's issuer URL and client ID in the exports, then run:
 
+> [!CAUTION]
+> Fresh install only. The values block enables the platform auth gateway on top of the
+> chart's defaults — KServe and its inference gateway, cert-manager, Gateway API, and
+> Sail (Istio). Run it against an existing release and every omitted value falls back to
+> the chart's default, not the previous release's: components the release enabled read as
+> disabled (the pre-upgrade hook deletes their CRs), an omitted `xks-gateway` section
+> disables the gateway and deletes the release-owned `GatewayConfig`, and the
+> `allowedRoutes` line replaces the route policy the original install set. To upgrade, use
+> the values from the original install plus this block's `xks-gateway` section — see the
+> chart README's
+> [platform auth gateway section](../charts/rhai-on-xks-chart/README.md#platform-auth-gateway-optional).
+
 ```bash
 export RELEASE=my-cluster                 # Helm release name
 export RELEASE_NAMESPACE=rhai-on-xks
 export CHART_VERSION=v3.7.0-ea1           # REPLACE: your target version (3.7 EA1 or later)
-export PULL_SECRET_FILE=/path/to/pull-secret.json
+export PULL_SECRET_FILE=/path/to/pull-secret.json   # REPLACE: path to your pull-secret file
 export XKS_PROVIDER=                     # REPLACE: azure, aws, or coreweave
 export OIDC_ISSUER_URL=https://issuer.example.com   # REPLACE: your provider's issuer URL
 export OIDC_CLIENT_ID=my-gateway-client              # REPLACE: your provider client ID
@@ -95,7 +115,7 @@ helm registry login registry.redhat.io    # your registry service account creden
 helm upgrade --install "$RELEASE" oci://registry.redhat.io/rhai/rhai-on-xks-chart \
   --version "$CHART_VERSION" \
   --namespace "$RELEASE_NAMESPACE" --create-namespace \
-  --set-file "imagePullSecret.dockerConfigJson=${PULL_SECRET_FILE}" \
+  --set-file "imagePullSecret.dockerConfigJson=${PULL_SECRET_FILE:?unset or escaped copy}" \
   -f - <<EOF
 # Exactly one of azure / aws / coreweave must be enabled.
 "${XKS_PROVIDER:?set XKS_PROVIDER to azure, aws, or coreweave}":
@@ -113,7 +133,7 @@ xks-gateway:
   enabled: true
   gateway:
     domain: "${GATEWAY_DOMAIN:?unset or escaped copy (see Step 1)}"
-    subdomain: "${GATEWAY_SUBDOMAIN:?unset or escaped copy (see Step 1)}"
+    subdomain: "${GATEWAY_SUBDOMAIN:-rh-ai}"
     ingressMode: LoadBalancer
     # SelfSigned: generated certificate, browsers warn (evaluation).
     # Provided + secretName: CA-signed certificate (production).
@@ -137,15 +157,7 @@ Do not add `--wait` — the gateway becomes ready minutes later, after the opera
 reconcile, and Helm can be quiet for several minutes after printing the chart digest; do
 not interrupt it. Watch progress with `kubectl get pods -A -w` in another terminal.
 Released charts pin the operator image digest, so 3.7 EA1 or later includes the required
-gateway changes. The block enables only the gateway. On upgrade, Helm takes omitted
-values from the chart's defaults, not from the previous release: components the previous
-release enabled read as disabled, so the pre-upgrade hook deletes their CRs — and an
-omitted `xks-gateway` section disables the gateway and deletes the release-owned
-`GatewayConfig`. Upgrade with the values from the original install plus this block's
-`xks-gateway` section (its `allowedRoutes` line would otherwise replace the policy the
-original install set); see the chart README's
-[platform auth gateway section](../charts/rhai-on-xks-chart/README.md#platform-auth-gateway-optional)
-for partial upgrades.
+gateway changes.
 
 ## Step 3 — Create the OIDC client Secret
 
@@ -207,7 +219,8 @@ test cluster only**.
 ## Restricted test-cluster validation
 
 The chart installs no user-facing application. To test the full login flow, deploy an echo
-application that reflects request headers, then remove it:
+application that reflects request headers, then remove it. The echo image is pinned by
+digest and pulled from Docker Hub, so the test cluster needs egress to reach it:
 
 > [!WARNING]
 > The echo application displays bearer tokens in the browser. Use it only on a disposable
@@ -217,7 +230,18 @@ application that reflects request headers, then remove it:
 ```bash
 GATEWAY_HOST="$(kubectl get gatewayconfig default-gateway -o jsonpath='{.status.domain}')"
 : "${GATEWAY_HOST:?GatewayConfig.status.domain is empty; wait for reconciliation}"
-kubectl create -f - <<EOF
+# Abort if any whoami resource already exists: the HTTPRoute would forward signed-in
+# users' bearer tokens to a workload this procedure did not create, and the cleanup
+# step would delete it.
+conflict=
+for r in deployment/whoami service/whoami httproute/whoami; do
+  if kubectl -n redhat-ods-applications get "$r" >/dev/null 2>&1; then
+    echo "ERROR: refusing to create the echo app: $r already exists in redhat-ods-applications." >&2
+    echo "       Delete or rename it, then re-run this block." >&2
+    conflict=1
+  fi
+done
+[ -z "${conflict:-}" ] && kubectl create -f - <<EOF
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -235,7 +259,7 @@ spec:
     spec:
       containers:
         - name: whoami
-          image: traefik/whoami:v1.10.3
+          image: traefik/whoami:v1.10.3@sha256:43a68d10b9dfcfc3ffbfe4dd42100dc9aeaf29b3a5636c856337a5940f1b4f1c
           ports:
             - name: http
               containerPort: 80
@@ -328,10 +352,10 @@ without `--version`):
 ```bash
 git clone https://github.com/opendatahub-io/odh-gitops.git
 cd odh-gitops
-git checkout rhoai-3.7    # the branch or tag for your RHAI version (3.7 EA1 or later)
+git checkout main         # or the branch or tag for your RHAI version (3.7 EA1 or later)
 helm dependency build charts/rhai-on-xks-chart
 ```
 
-A source checkout defaults `rhaiOperator.image` to a `latest` tag that is not guaranteed to
-contain the required fixes; point it at a released operator image when installing from
-source.
+A source checkout defaults `rhaiOperator.image` and your provider's
+`<provider>.cloudManager.image` to `latest` tags that are not guaranteed to contain the
+required fixes; point them at released operator images when installing from source.

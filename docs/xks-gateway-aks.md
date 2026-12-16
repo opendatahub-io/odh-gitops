@@ -12,6 +12,12 @@ chart and operator images. Not covered: private clusters, internal LoadBalancers
 `Provided` certificates, and the `offline_access` scope variant (see
 [Scope variants](#scope-variants)).
 
+> [!NOTE]
+> The commands in this guide install **RHAI 3.7 EA1** (`v3.7.0-ea1`) chart images, which
+> may not be published yet. If `v3.7.0-ea1` is unavailable, install from a
+> [source checkout](xks-gateway-deployment.md#installing-from-a-source-checkout-development)
+> with a released operator image instead.
+
 ## 1. Check the cluster and choose a hostname
 
 You need the `az` CLI, `kubectl`, and Helm 4.x; rights to register an Entra application in
@@ -141,11 +147,19 @@ values below request one (via the scope) and forward it to routed services.
 > AKS API bearer token in `Authorization`, `x-auth-request-access-token`, and
 > `x-forwarded-access-token`. Route only trusted services, and do not log these headers.
 
+> [!CAUTION]
+> Fresh install only. Run it against an existing release and every omitted value falls
+> back to the chart's default, not the previous release's: components the release enabled
+> read as disabled (the pre-upgrade hook deletes their CRs), and the `allowedRoutes` line
+> replaces the inference gateway's route policy. To upgrade, use the original install
+> values plus this block — see the
+> [upgrade note](xks-gateway-deployment.md#step-2--install-the-chart) in the shared guide.
+
 ```bash
 RELEASE=rhai-on-aks                       # Helm release name
 RELEASE_NAMESPACE=rhai-on-xks
 CHART_VERSION=v3.7.0-ea1                  # REPLACE: your target version (3.7 EA1 or later)
-PULL_SECRET_FILE=/path/to/pull-secret.json
+PULL_SECRET_FILE=/path/to/pull-secret.json   # REPLACE: path to your pull-secret file
 OIDC_SECRET_NAME=entra-oidc-client
 
 helm registry login registry.redhat.io    # your registry service account credentials
@@ -189,8 +203,9 @@ Do not add `--wait` — the gateway becomes ready minutes later, after the opera
 reconcile, and Helm can be quiet for several minutes after printing the chart digest; do
 not interrupt it. Watch progress with `kubectl get pods -A -w` in another terminal.
 
-To upgrade an existing release, supply its original install values too — this command's
-values are gateway-only; see the
+To upgrade an existing release, use its original install values plus this block: omitted
+values fall back to the chart's defaults, and the `allowedRoutes` line replaces the
+inference gateway's route policy; see the
 [upgrade note](xks-gateway-deployment.md#step-2--install-the-chart) in the shared guide.
 
 Then create the referenced Secret:
@@ -209,10 +224,15 @@ Once the Kubernetes Secret is created, remove the temporary file:
 
 - **Tested for browser login (used above):**
   `openid profile email 6dae42f8-4368-4678-94ff-3960e28e3630/.default`.
-  Users sign in again when the access token expires.
+  Without `offline_access`, Entra issues no refresh token, so users sign in again when the
+  access token expires.
 - **For silent refresh (not validated in this guide):**
   `openid offline_access email 6dae42f8-4368-4678-94ff-3960e28e3630/.default`.
   Validate this variant with your Entra administrator before relying on it.
+
+The chart sets `gateway.cookie.refresh: "1h"` by default, so `kube-auth-proxy` periodically
+refreshes the session. A refresh needs a refresh token, which the Entra v2.0 endpoint issues
+only when `offline_access` is requested — hence the silent-refresh variant above.
 
 ## 4. Publish the Azure DNS label
 
@@ -276,7 +296,7 @@ AKS accepts the token:
 SERVER="https://$(az aks show --resource-group "$RESOURCE_GROUP" --name "$CLUSTER_NAME" \
   --query fqdn -o tsv)"
 kubectl auth whoami --context="${AKS_USER_CONTEXT:?unset or escaped copy (see step 1)}" \
-  --token="$TOK" --server="$SERVER"
+  --token="${TOK:?unset or empty (copy the token above)}" --server="$SERVER"
 unset TOK
 ```
 
@@ -298,7 +318,7 @@ the [shared troubleshooting table](xks-gateway-deployment.md#troubleshooting).
 | Helm reports a schema error and the values contain literal `${…}` or stray `\` | The command was copied through a layer that escaped the `${…}` references (the shell un-escapes `\$` but keeps `\{` and `\?`), or the heredoc delimiter is not exactly unquoted `<<EOF`. Copy the command from the raw guide file — a text editor, or the code block's copy button on GitHub — not from a chat message or rendered preview, and run it in the shell where you set the variables. |
 | Retry or uninstall fails after an interrupted install | Inspect the release with `helm list -n "$RELEASE_NAMESPACE" -a` and the failed Job's logs. If the pre-delete hook itself fails (`the server doesn't have a resource type`), uninstall with `--no-hooks`, then clean up leftover CRs — see [chart uninstall and cleanup](../charts/rhai-on-xks-chart/README.md#uninstall). |
 | Sign-in fails with `AADSTS50011` (redirect URI mismatch) | The app's Web redirect URI must exactly equal `https://${GATEWAY_HOST}/oauth2/callback` — compare with `GatewayConfig.status.domain`. |
-| "Need admin approval", or sign-in rejects the credential | Delegated `user.read` on **AKS AAD Server** with **Granted for \<tenant\>** consent; an expired client secret (rotate and update the Secret — do not re-register). If you cannot locate the AKS AAD Server app, cross-check it with `az ad sp list --display-name "Azure Kubernetes Service AAD Server" --query "[].{appId:appId}" -o tsv`. |
+| "Need admin approval", or sign-in rejects the credential | Delegated `user.read` on **AKS AAD Server** with **Granted for \<tenant\>** consent; an expired client secret (rotate and update the Secret, then restart the proxy — it reads the client secret at startup: `kubectl -n rh-ai-gateway rollout restart deployment/kube-auth-proxy` and `kubectl -n rh-ai-gateway rollout status deployment/kube-auth-proxy`; do not re-register). If you cannot locate the AKS AAD Server app, cross-check it with `az ad sp list --display-name "Azure Kubernetes Service AAD Server" --query "[].{appId:appId}" -o tsv`. |
 | Callback fails; `email` claim missing, or Graph userinfo `401` in `kube-auth-proxy` logs | The ID token must contain a nonempty `email` (profile lookup is disabled — add an optional `email` claim); `skipClaimsFromProfileURL: true` must reach the proxy args. |
 | `AADSTS70011` / "invalid scope", or application `401` on Kubernetes API calls | Entra's acceptance of the [scope variant](#scope-variants) in your tenant — requesting `profile`/`email` together with a resource `/.default` scope can change consent behavior in some tenants. The three AKS settings must reach the proxy args and the CRD must be current. |
 | External HTTPS hangs; backends report `filter_chain_not_found` | Azure's LoadBalancer health probe hits HTTPS/443 without SNI and Istio rejects it. The 3.7 EA1+ operator sets a TCP probe on the service. On a **disposable test cluster only**, `kubectl -n rh-ai-gateway annotate service rh-ai-gateway-data-science-gateway-class service.beta.kubernetes.io/port_443_health-probe_protocol=Tcp --overwrite` is a temporary diagnostic; do not rely on it in production. |

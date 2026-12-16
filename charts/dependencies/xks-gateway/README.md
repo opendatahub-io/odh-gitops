@@ -44,10 +44,10 @@ AKS-audience access token (`scope`), forwards it to routed services
 AKS-audience tokens (`skipClaimsFromProfileURL: true`). All three settings are optional;
 without them, downstream services receive the ID token.
 
-The full procedure — Entra application registration and consent, the tested and
-recommended scope variants (including the `offline_access` refresh-token and ID-token
-`email` claim requirements), and the Azure LoadBalancer health-probe issue — is covered in
-the [AKS deployment guide](../../../docs/xks-gateway-aks.md); see
+The full procedure — Entra application registration and consent, the scope variants
+(browser login tested; the `offline_access` silent-refresh variant not yet validated), the
+ID-token `email` claim requirement, and the Azure LoadBalancer health-probe issue — is
+covered in the [AKS deployment guide](../../../docs/xks-gateway-aks.md); see
 [Scope variants](../../../docs/xks-gateway-aks.md#scope-variants) for the scope choices.
 
 > **Security:** With `passAccessToken: true`, authenticated requests to services routed through
