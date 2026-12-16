@@ -122,9 +122,11 @@ kubectl apply -k configurations/nvidia-gpu-operator
 ```
 
 The GPU Operator component owns the `rhoai-dcgm-metrics` ConfigMap in
-`nvidia-gpu-operator`. Its CSV preserves the GPU Operator v25.10 DCGM Exporter
-defaults, including XID, and enables volatile single-bit and double-bit ECC
-totals as gauges. The `gpu-cluster-policy` references this ConfigMap and
+`nvidia-gpu-operator`. The supported `v26.7` channel currently installs GPU
+Operator 26.7.3 with DCGM Exporter 4.7.0-4.9.0. Its CSV keeps that release's
+default metric fields while selecting legacy aliases for fields consumed by
+the existing RHOAI recording rules. It includes XID and enables volatile
+single-bit and double-bit ECC totals as gauges. The `gpu-cluster-policy` references this ConfigMap and
 enables its ServiceMonitor with the RHOAI scrape label. The component also
 limits ingress to the DCGM exporter metrics port to the `data-science-collector`
 pods in the default ODH and RHOAI monitoring namespaces. If you use a custom
@@ -143,11 +145,12 @@ the configured operator monitoring namespace. Override
 operator settings.
 
 The CSV is based on the DCGM Exporter defaults from the image bundled with the
-supported GPU Operator release. The volatile ECC totals are configured as
-gauges so the current OpenTelemetry Prometheus path preserves their canonical
-metric names. When updating the supported GPU Operator release, identify the
-exact DCGM Exporter image in that release and refresh both manifests from its
-default CSV:
+supported GPU Operator release. The updater keeps the current RHOAI metric
+names where DCGM 4.7 introduced renamed fields, and it configures the volatile
+ECC totals as gauges so the OpenTelemetry Prometheus path preserves their
+canonical metric names. When updating the supported GPU Operator release,
+identify the exact DCGM Exporter image in that release and refresh both
+manifests from its default CSV:
 
 ```bash
 scripts/update-dcgm-metrics.sh "$EXPORTER_IMAGE"
@@ -155,11 +158,12 @@ scripts/update-dcgm-metrics.sh "$EXPORTER_IMAGE"
 
 Set `EXPORTER_IMAGE` to the exact `nvcr.io/nvidia/k8s/dcgm-exporter` tag or
 digest used by the supported release. The script requires Podman or Docker and
-Python 3, extracts the image's default CSV, preserves its metrics, reapplies the
-RHOAI ECC gauge definitions, and updates the Kustomize and Helm copies. Review
-the resulting diff as part of the release update; do not use the mutable
-`latest` tag. It stops without changing the files if neither supported XID
-metric name is present, so an exporter field rename gets reviewed explicitly.
+Python 3, extracts the image's default CSV, preserves its default fields,
+applies the known RHOAI compatibility aliases and ECC gauge definitions, and
+updates the Kustomize and Helm copies. Review the resulting diff as part of the
+release update; do not use the mutable `latest` tag. It stops without changing
+the files if an expected field or XID alias is missing, so an exporter field
+change gets reviewed explicitly.
 
 ##### MariaDB Operator
 

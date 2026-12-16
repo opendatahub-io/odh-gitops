@@ -684,7 +684,7 @@ dependencies:
     dependencies:
       nfd: true
     olm:
-      channel: v25.10
+      channel: v26.7
       name: gpu-operator-certified
       namespace: nvidia-gpu-operator
       source: certified-operators
@@ -721,7 +721,7 @@ dependencies:
               monitoring.opendatahub.io/scrape: "true"
           config:
             name: rhoai-dcgm-metrics
-          # GPU Operator certified channel v25.10 pod mapping.
+          # Enable DCGM Exporter's Kubernetes pod mapping.
           env:
             - name: DCGM_EXPORTER_KUBERNETES
               value: "true"
