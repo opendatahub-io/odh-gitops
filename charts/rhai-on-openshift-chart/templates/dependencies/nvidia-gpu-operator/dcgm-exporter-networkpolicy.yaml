@@ -1,0 +1,35 @@
+{{- include "rhoai-dependencies.applyProfileValues" . -}}
+{{- $dep := .Values.dependencies.nvidiaGPUOperator -}}
+{{- $shouldInstall := include "rhoai-dependencies.shouldInstall" (dict "dependencyName" "nvidiaGPUOperator" "dependency" $dep "root" $) -}}
+{{- $dcgmEnabled := dig "config" "spec" "dcgmExporter" "enabled" true $dep -}}
+{{- $serviceMonitorEnabled := dig "config" "spec" "dcgmExporter" "serviceMonitor" "enabled" false $dep -}}
+{{- $operatorConfig := index .Values.operator .Values.operator.type -}}
+{{- $monitoringNamespace := $operatorConfig.monitoringNamespace -}}
+{{- if and (eq $shouldInstall "true") $dcgmEnabled $serviceMonitorEnabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rhoai-dcgm-exporter-scrape
+  namespace: {{ $dep.olm.namespace | default "nvidia-gpu-operator" }}
+  labels:
+    {{- include "rhoai-dependencies.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app: nvidia-dcgm-exporter
+  policyTypes:
+    - Ingress
+  ingress:
+    # Node-originated kubelet probes remain allowed by NetworkPolicy semantics.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $monitoringNamespace | quote }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ printf "%s.data-science-collector" $monitoringNamespace | quote }}
+              app.kubernetes.io/component: opentelemetry-collector
+      ports:
+        - port: 9400
+          protocol: TCP
+{{- end }}

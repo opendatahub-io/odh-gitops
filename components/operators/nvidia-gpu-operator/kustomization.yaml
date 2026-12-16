@@ -6,3 +6,4 @@ resources:
   - operatorgroup.yaml
   - subscription.yaml
   - dcgm-metrics-configmap.yaml
+  - dcgm-exporter-networkpolicy.yaml

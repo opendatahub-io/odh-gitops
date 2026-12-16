@@ -149,6 +149,35 @@ spec:
         - port: 9443
           protocol: TCP
 ---
+# Source: rhai-on-openshift-chart/templates/dependencies/nvidia-gpu-operator/dcgm-exporter-networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rhoai-dcgm-exporter-scrape
+  namespace: nvidia-gpu-operator
+  labels:
+    helm.sh/chart: HELM_CHART_VERSION_REDACTED
+    app.kubernetes.io/managed-by: Helm
+spec:
+  podSelector:
+    matchLabels:
+      app: nvidia-dcgm-exporter
+  policyTypes:
+    - Ingress
+  ingress:
+    # Node-originated kubelet probes remain allowed by NetworkPolicy semantics.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "redhat-ods-monitoring"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "redhat-ods-monitoring.data-science-collector"
+              app.kubernetes.io/component: opentelemetry-collector
+      ports:
+        - port: 9400
+          protocol: TCP
+---
 # Source: rhai-on-openshift-chart/templates/components/ai-grid.yaml
 apiVersion: v1
 kind: ServiceAccount
@@ -697,6 +726,8 @@ spec:
     - name: DCGM_EXPORTER_KUBERNETES
       value: "true"
     serviceMonitor:
+      additionalLabels:
+        monitoring.opendatahub.io/scrape: "true"
       enabled: true
   devicePlugin:
     enabled: true

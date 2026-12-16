@@ -290,6 +290,8 @@ dependencies:
           - name: DCGM_EXPORTER_KUBERNETES
             value: "true"
           serviceMonitor:
+            additionalLabels:
+              monitoring.opendatahub.io/scrape: "true"
             enabled: true
         devicePlugin:
           enabled: true

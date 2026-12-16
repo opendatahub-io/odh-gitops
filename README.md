@@ -124,17 +124,23 @@ kubectl apply -k configurations/nvidia-gpu-operator
 The GPU Operator component owns the `rhoai-dcgm-metrics` ConfigMap in
 `nvidia-gpu-operator`. Its CSV preserves the GPU Operator v25.10 DCGM Exporter
 defaults, including XID, and enables volatile single-bit and double-bit ECC
-totals as counters. The `gpu-cluster-policy` references this ConfigMap and
-enables its ServiceMonitor. Do not add the raw clock-event bitmask field to
-this CSV; the exporter rejects it. Keep the component and configuration in
-the same GitOps source so a fresh install or reconciliation restores the
-ConfigMap before the ClusterPolicy references it.
+totals as gauges. The `gpu-cluster-policy` references this ConfigMap and
+enables its ServiceMonitor with the RHOAI scrape label. The component also
+limits ingress to the DCGM exporter metrics port to the `data-science-collector`
+pods in the default ODH and RHOAI monitoring namespaces. If you use a custom
+monitoring namespace with Kustomize, update the NetworkPolicy source selector.
+Do not add the raw clock-event bitmask field to this CSV; the exporter rejects
+it. Keep the component and configuration in the same GitOps source so a fresh
+install or reconciliation restores the ConfigMap before the ClusterPolicy
+references it.
 
 The OpenShift Helm chart applies the same DCGM Exporter settings by default when
 the NVIDIA GPU Operator dependency is enabled. It renders the `ClusterPolicy`
-reference and the ConfigMap in the configured GPU Operator namespace. Override
-`dependencies.nvidiaGPUOperator.config.spec.dcgmExporter` to customize those
-settings.
+reference and the ConfigMap in the configured GPU Operator namespace. It also
+limits exporter ingress to port 9400 from the `data-science-collector` pods in
+the configured operator monitoring namespace. Override
+`dependencies.nvidiaGPUOperator.config.spec.dcgmExporter` to customize the
+operator settings.
 
 The CSV is based on the DCGM Exporter defaults from the image bundled with the
 supported GPU Operator release. The volatile ECC totals are configured as

@@ -33,29 +33,44 @@ if [[ -z "$container_runtime" ]]; then
         exit 1
     fi
 fi
-if ! command -v "$container_runtime" >/dev/null 2>&1; then
-    echo "ERROR: container runtime '$container_runtime' was not found" >&2
-    exit 1
-fi
+case "$container_runtime" in
+    podman|docker)
+        if ! command -v "$container_runtime" >/dev/null 2>&1; then
+            echo "ERROR: container runtime '$container_runtime' was not found" >&2
+            exit 1
+        fi
+        ;;
+    *)
+        echo "ERROR: CONTAINER_RUNTIME must be 'podman' or 'docker'" >&2
+        exit 1
+        ;;
+esac
 if ! command -v python3 >/dev/null 2>&1; then
     echo "ERROR: python3 is required" >&2
     exit 1
 fi
+
+run_runtime() {
+    case "$container_runtime" in
+        podman) podman "$@" ;;
+        docker) docker "$@" ;;
+    esac
+}
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tmp_dir=$(mktemp -d)
 container_id=
 cleanup() {
     if [[ -n "$container_id" ]]; then
-        "$container_runtime" rm "$container_id" >/dev/null 2>&1 || true
+        run_runtime rm "$container_id" >/dev/null 2>&1 || true
     fi
     rm -rf "$tmp_dir"
 }
 trap cleanup EXIT
 
-"$container_runtime" pull "$exporter_image"
-container_id=$("$container_runtime" create "$exporter_image")
-"$container_runtime" cp \
+run_runtime pull "$exporter_image"
+container_id=$(run_runtime create "$exporter_image")
+run_runtime cp \
     "$container_id:/etc/dcgm-exporter/default-counters.csv" \
     "$tmp_dir/default-counters.csv"
 
