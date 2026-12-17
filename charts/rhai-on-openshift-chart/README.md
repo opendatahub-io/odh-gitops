@@ -218,6 +218,34 @@ from ACM. Other exporter options and additional exporters are preserved.
 
 For a standalone spoke installation, configure `collector.namespace` and `collector.port`
 in the subchart values and configure the existing collector to expose that endpoint.
+
+#### Publish native GPU ECC metrics on a managed inference spoke
+
+For an `ai-grid-inference` or `ai-grid-combined` site whose release manages the GPU
+Operator and its ClusterPolicy, supply the complete collector CSV for the selected
+DCGM Exporter image alongside the existing ClusterPolicy values:
+
+```bash
+helm template grid-inference ./charts/rhai-on-openshift-chart \
+  -f inference-spoke-values.yaml \
+  --set profile=ai-grid-inference \
+  --set skipCrdCheck=true \
+  --set-file dependencies.nvidiaGPUOperator.config.eccMetricsBaseCSV=dcgm-collector.csv
+```
+
+Use the active collector file from the pinned exporter image. The chart preserves
+its rows and adds any missing single-bit and double-bit volatile and aggregate ECC
+totals. It creates the metrics ConfigMap in the Operator namespace and references it
+from the existing `dependencies.nvidiaGPUOperator.config.spec`. The ConfigMap name
+changes with the CSV so the Operator rolls the exporter to pick up an update.
+If another deployment owns the ClusterPolicy or its metrics ConfigMap, configure
+the counters there.
+
+Check the four `DCGM_FI_DEV_ECC_*` totals on the exporter and the spoke's metrics
+backend. For fleet visibility, confirm that the OpenShift AI collector keeps the
+required fields and the hub receives fresh samples for each GPU. Review the base
+CSV on exporter upgrades. Remove `eccMetricsBaseCSV` to restore the prior
+ClusterPolicy configuration.
 The standalone chart does not manage DSCI.
 
 ## Deploy Profiles
