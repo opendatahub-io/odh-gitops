@@ -230,6 +230,8 @@ digest and pulled from Docker Hub, so the test cluster needs egress to reach it:
 ```bash
 GATEWAY_HOST="$(kubectl get gatewayconfig default-gateway -o jsonpath='{.status.domain}')"
 : "${GATEWAY_HOST:?GatewayConfig.status.domain is empty; wait for reconciliation}"
+TEST_LABEL="$(od -An -N16 -tx1 /dev/urandom | tr -d '[:space:]')"
+: "${TEST_LABEL:?failed to generate test-instance label}"
 # Abort if any whoami resource already exists: the HTTPRoute would forward signed-in
 # users' bearer tokens to a workload this procedure did not create, and the cleanup
 # step would delete it.
@@ -252,10 +254,12 @@ spec:
   selector:
     matchLabels:
       app: whoami
+      test-instance: "${TEST_LABEL}"
   template:
     metadata:
       labels:
         app: whoami
+        test-instance: "${TEST_LABEL}"
     spec:
       containers:
         - name: whoami
@@ -272,6 +276,7 @@ metadata:
 spec:
   selector:
     app: whoami
+    test-instance: "${TEST_LABEL}"
   ports:
     - name: http
       port: 80
@@ -346,8 +351,10 @@ Deleting the CRD itself deletes **every** `GatewayConfig` in the cluster. See th
 ## Installing from a source checkout (development)
 
 For development or unreleased changes, install from a repository checkout instead — then
-run the Step 2 command with `./charts/rhai-on-xks-chart` in place of the OCI reference (and
-without `--version`):
+run the install command ([Step 2](#step-2--install-the-chart), or
+[Step 3 of the AKS guide](xks-gateway-aks.md#3-install-the-chart-and-create-the-secret) on
+AKS so the AKS OIDC settings are preserved) with `./charts/rhai-on-xks-chart` in place of
+the OCI reference (and without `--version`):
 
 ```bash
 git clone https://github.com/opendatahub-io/odh-gitops.git
