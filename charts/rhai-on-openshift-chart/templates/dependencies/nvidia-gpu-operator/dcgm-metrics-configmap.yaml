@@ -2,7 +2,8 @@
 {{- $dep := .Values.dependencies.nvidiaGPUOperator -}}
 {{- $shouldInstall := include "rhoai-dependencies.shouldInstall" (dict "dependencyName" "nvidiaGPUOperator" "dependency" $dep "root" $) -}}
 {{- $configName := dig "config" "spec" "dcgmExporter" "config" "name" "" $dep -}}
-{{- if and (eq $shouldInstall "true") (eq $configName "rhoai-dcgm-metrics") }}
+{{- $dcgmMetricsEnabled := dig "dcgmMetrics" "enabled" false $dep -}}
+{{- if and (eq $shouldInstall "true") $dcgmMetricsEnabled (eq $configName "rhoai-dcgm-metrics") }}
 apiVersion: v1
 kind: ConfigMap
 metadata:

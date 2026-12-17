@@ -859,7 +859,7 @@ spec:
     enabled: true
     image: driver
     repository: nvcr.io/nvidia
-    version: 580.65.06
+    version: 595.91.07
   gfd:
     enabled: true
   migManager:

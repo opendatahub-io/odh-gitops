@@ -22,6 +22,11 @@ services:
 # =============================================================================
 # COMPONENTS
 # =============================================================================
+dependencies:
+  nvidiaGPUOperator:
+    dcgmMetrics:
+      enabled: true
+
 components:
   aipipelines:
     dsc:

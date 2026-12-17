@@ -680,6 +680,9 @@ dependencies:
   nvidiaGPUOperator:
     # -- Enable GPU operator: auto (if needed), true (always), false (never)
     enabled: auto
+    # -- Enable the product DCGM metrics configuration. Opt in for supported GPU profiles.
+    dcgmMetrics:
+      enabled: false
     # -- Dependencies required by GPU operator
     dependencies:
       nfd: true
@@ -692,7 +695,7 @@ dependencies:
       source: certified-operators
       targetNamespaces:
         - nvidia-gpu-operator
-    # -- ClusterPolicy settings for DCGM metrics collection.
+    # -- ClusterPolicy required by the GPU Operator to deploy GPU operands. This policy is rendered when the dependency is installed.
     config:
       spec:
         operator:
@@ -708,7 +711,7 @@ dependencies:
           enabled: true
           repository: nvcr.io/nvidia
           image: driver
-          version: "580.65.06"
+          version: "595.91.07"
         toolkit:
           enabled: true
         devicePlugin:

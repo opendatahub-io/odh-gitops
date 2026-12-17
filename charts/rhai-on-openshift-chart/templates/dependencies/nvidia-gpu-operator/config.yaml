@@ -4,6 +4,14 @@
 {{- if eq $shouldInstall "true" }}
 {{- if include "rhoai-dependencies.crdExists" (dict "crdName" "clusterpolicies.nvidia.com" "root" $) }}
 {{- if and $dep.config $dep.config.spec }}
+{{- $spec := deepCopy $dep.config.spec -}}
+{{- if and (not (dig "dcgmMetrics" "enabled" false $dep)) (hasKey $spec "dcgmExporter") -}}
+  {{- $dcgmExporter := deepCopy (get $spec "dcgmExporter") -}}
+  {{- $_ := unset $dcgmExporter "serviceMonitor" -}}
+  {{- $_ := unset $dcgmExporter "config" -}}
+  {{- $_ := unset $dcgmExporter "env" -}}
+  {{- $_ := set $spec "dcgmExporter" $dcgmExporter -}}
+{{- end }}
 apiVersion: nvidia.com/v1
 kind: ClusterPolicy
 metadata:
@@ -11,7 +19,7 @@ metadata:
   labels:
     {{- include "rhoai-dependencies.labels" . | nindent 4 }}
 spec:
-  {{- toYaml $dep.config.spec | nindent 2 }}
+  {{- toYaml $spec | nindent 2 }}
 {{- end }}
 {{- end }}
 {{- end }}

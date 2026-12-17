@@ -17,7 +17,7 @@ spec:
     enabled: true
     repository: nvcr.io/nvidia
     image: driver
-    version: "580.65.06"
+    version: "595.91.07"
   toolkit:
     enabled: true
   devicePlugin:

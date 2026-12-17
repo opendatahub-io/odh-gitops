@@ -112,14 +112,24 @@ Additional configuration is needed to enable TLS for Authorino. This is done in 
 
 The NVIDIA GPU Operator is optional. When enabling it, install its dependency
 component and wait for the operator and `ClusterPolicy` CRD before applying the
-GPU Operator configuration:
+GPU Operator configuration. The default Kustomize path allows the ODH collector;
+RHOAI installations should use the RHOAI overlay path:
 
 ```bash
 kubectl apply -k dependencies/operators/nvidia-gpu-operator
+# For RHOAI, use this instead:
+kubectl apply -k dependencies/operators/nvidia-gpu-operator-rhoai
 kubectl wait --for=create crd/clusterpolicies.nvidia.com --timeout=5m
 kubectl wait --for=condition=Established crd/clusterpolicies.nvidia.com --timeout=5m
 kubectl apply -k configurations/nvidia-gpu-operator
 ```
+
+Use either the Kustomize installation above or the OpenShift Helm chart for a
+cluster. Both paths manage the GPU Operator Namespace, OperatorGroup,
+Subscription, and `gpu-cluster-policy`, so don't apply both paths to the same
+installation. In Helm, setting `dependencies.nvidiaGPUOperator.config: null`
+omits the Helm-managed ClusterPolicy only; the Namespace, OperatorGroup, and
+Subscription still render.
 
 The GPU Operator component owns the `rhoai-dcgm-metrics` ConfigMap in
 `nvidia-gpu-operator`. The supported `v26.7` channel currently installs GPU
@@ -127,10 +137,10 @@ Operator 26.7.3 with DCGM Exporter 4.7.0-4.9.0. Its CSV keeps that release's
 default metric fields while selecting legacy aliases for fields consumed by
 the existing RHOAI recording rules. It includes XID and enables volatile
 single-bit and double-bit ECC totals as gauges. The `gpu-cluster-policy` references this ConfigMap and
-enables its ServiceMonitor with the RHOAI scrape label. The component also
-limits ingress to the DCGM exporter metrics port to the `data-science-collector`
-pods in the default ODH and RHOAI monitoring namespaces. If you use a custom
-monitoring namespace with Kustomize, update the NetworkPolicy source selector.
+enables its ServiceMonitor with the RHOAI scrape label. The component limits ingress to port 9400 from the ODH collector. The RHOAI
+Kustomize overlay replaces that peer with the RHOAI collector, so each install
+allows only its own monitoring namespace. For custom monitoring namespaces,
+update the corresponding selector.
 Do not add the raw clock-event bitmask field to this CSV; the exporter rejects
 it. Keep the component and configuration in the same GitOps source so a fresh
 install or reconciliation restores the ConfigMap before the ClusterPolicy
@@ -164,11 +174,15 @@ oc patch installplan <installplan-name> -n nvidia-gpu-operator \
   --type merge -p '{"spec":{"approved":true}}'
 ```
 
-The OpenShift Helm chart applies the same DCGM Exporter settings by default when
-the NVIDIA GPU Operator dependency is enabled. It renders the `ClusterPolicy`
-reference and the ConfigMap in the configured GPU Operator namespace. It also
-limits exporter ingress to port 9400 from the `data-science-collector` pods in
-the configured operator monitoring namespace. Override
+The OpenShift Helm chart renders a ClusterPolicy when it installs the GPU
+Operator, because the operator needs that policy to deploy its GPU operands.
+The separate product DCGM scrape configuration is opt-in with
+`dependencies.nvidiaGPUOperator.dcgmMetrics.enabled: true`. This setting is on
+in the AI Grid inference profile and the all-components-managed example. It
+renders the `ClusterPolicy` settings and ConfigMap in the configured GPU
+Operator namespace, plus a NetworkPolicy allowing port 9400 from that install's
+`data-science-collector`. Generic chart installs leave the custom scrape config
+off until selected. Override
 `dependencies.nvidiaGPUOperator.config.spec.dcgmExporter` to customize the
 operator settings.
 

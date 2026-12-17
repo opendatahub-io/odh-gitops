@@ -3,9 +3,10 @@
 {{- $shouldInstall := include "rhoai-dependencies.shouldInstall" (dict "dependencyName" "nvidiaGPUOperator" "dependency" $dep "root" $) -}}
 {{- $dcgmEnabled := dig "config" "spec" "dcgmExporter" "enabled" true $dep -}}
 {{- $serviceMonitorEnabled := dig "config" "spec" "dcgmExporter" "serviceMonitor" "enabled" false $dep -}}
+{{- $dcgmMetricsEnabled := dig "dcgmMetrics" "enabled" false $dep -}}
 {{- $operatorConfig := index .Values.operator .Values.operator.type -}}
 {{- $monitoringNamespace := $operatorConfig.monitoringNamespace -}}
-{{- if and (eq $shouldInstall "true") $dcgmEnabled $serviceMonitorEnabled }}
+{{- if and (eq $shouldInstall "true") $dcgmMetricsEnabled $dcgmEnabled $serviceMonitorEnabled }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
