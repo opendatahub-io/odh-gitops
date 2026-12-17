@@ -2363,6 +2363,14 @@ rules:
       - update
       - watch
   - apiGroups:
+      - cert-manager.io
+    resources:
+      - clusterissuers
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
       - components.platform.opendatahub.io
     resources:
       - aigateways
@@ -2614,6 +2622,7 @@ rules:
   - apiGroups:
       - gateway.networking.k8s.io
     resources:
+      - backendtlspolicies
       - gatewayclasses
       - gateways
       - httproutes
