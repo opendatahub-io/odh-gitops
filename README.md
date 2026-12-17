@@ -136,6 +136,34 @@ it. Keep the component and configuration in the same GitOps source so a fresh
 install or reconciliation restores the ConfigMap before the ClusterPolicy
 references it.
 
+GPU Operator InstallPlans require manual approval in both the Kustomize and
+Helm installation paths. Fresh installs therefore require approval of the
+initial InstallPlan. For an existing installation on GPU Operator `v25.10.x`,
+stage the upgrade through `v26.3.x` before moving to `v26.7`, while retaining the
+currently installed DCGM configuration during the intermediate upgrade:
+
+- For Kustomize-managed installs, temporarily set the Subscription channel to
+  `v26.3` in the GitOps source and apply only the GPU Operator dependency.
+- For Helm-managed installs, use the currently deployed chart with a temporary
+  `dependencies.nvidiaGPUOperator.olm.channel: v26.3` values override. Keep the
+  existing chart version and DCGM configuration during this intermediate step.
+
+Approve the `v26.3` InstallPlan if it is pending, then wait for the `v26.3.x`
+ClusterServiceVersion to reach `Succeeded` and the ClusterPolicy to become
+ready. After that, apply the `v26.7` Subscription and updated DCGM configuration
+from this release, and approve the `v26.7` InstallPlan. Do not approve a direct
+`v25.10.x` to `v26.7` InstallPlan. For GitOps-managed clusters, apply the
+intermediate `v26.3` state from the source of truth before syncing the final
+`v26.7` state.
+
+To review and approve an InstallPlan:
+
+```bash
+oc get installplan -n nvidia-gpu-operator
+oc patch installplan <installplan-name> -n nvidia-gpu-operator \
+  --type merge -p '{"spec":{"approved":true}}'
+```
+
 The OpenShift Helm chart applies the same DCGM Exporter settings by default when
 the NVIDIA GPU Operator dependency is enabled. It renders the `ClusterPolicy`
 reference and the ConfigMap in the configured GPU Operator namespace. It also

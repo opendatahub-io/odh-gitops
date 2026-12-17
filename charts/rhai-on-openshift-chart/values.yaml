@@ -685,6 +685,8 @@ dependencies:
       nfd: true
     olm:
       channel: v26.7
+      # -- Require explicit approval for GPU Operator installation and upgrades.
+      installPlanApproval: Manual
       name: gpu-operator-certified
       namespace: nvidia-gpu-operator
       source: certified-operators

@@ -12,6 +12,7 @@
   "namespace" $dep.olm.namespace
   "channel" $dep.olm.channel
   "version" $dep.olm.version
+  "installPlanApproval" $dep.olm.installPlanApproval
   "source" $dep.olm.source
   "targetNamespaces" $dep.olm.targetNamespaces
   "config" $dep.olm.config
