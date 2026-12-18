@@ -27,18 +27,21 @@ declare -A PROVIDER_CRDS=(
   [azure]="azurekubernetesengines.infrastructure.opendatahub.io"
   [coreweave]="coreweavekubernetesengines.infrastructure.opendatahub.io"
   [aws]="awskubernetesengines.infrastructure.opendatahub.io"
+  [gcloud]="googlekubernetesengines.infrastructure.opendatahub.io"
 )
 
 declare -A PROVIDER_CR_DISPLAY=(
   [azure]="AzureKubernetesEngine"
   [coreweave]="CoreWeaveKubernetesEngine"
   [aws]="AWSKubernetesEngine"
+  [gcloud]="GoogleKubernetesEngine"
 )
 
 declare -A PROVIDER_KE_KIND=(
   [azure]="azurekubernetesengine"
   [coreweave]="coreweavekubernetesengine"
   [aws]="awskubernetesengine"
+  [gcloud]="googlekubernetesengine"
 )
 
 if [[ -z "${PROVIDER_CRDS[$CLOUD_PROVIDER]+_}" ]]; then
