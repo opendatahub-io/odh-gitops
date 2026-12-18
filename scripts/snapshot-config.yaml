@@ -38,6 +38,12 @@ charts:
           - operator.type=rhoai
           - operator.rhoai.olm.createNamespace=false
 
+      - name: gpu-operator-dcgm-metrics-disabled
+        setFlags:
+          - skipCrdCheck=true
+          - operator.type=rhoai
+          - dependencies.nvidiaGPUOperator.enabled=true
+
       - name: all-components-managed
         valuesFiles:
           - docs/examples/values-all-components-managed.yaml

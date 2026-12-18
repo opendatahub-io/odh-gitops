@@ -21,6 +21,8 @@ dependencies:
     enabled: true
   nvidiaGPUOperator:
     enabled: true
+    dcgmMetrics:
+      enabled: true
   rhcl:
     olm:
       config:

@@ -262,7 +262,7 @@
           "$ref": "#/definitions/dependencyWithConfig"
         },
         "nvidiaGPUOperator": {
-          "$ref": "#/definitions/dependencyWithConfig"
+          "$ref": "#/definitions/nvidiaGPUOperatorDependency"
         }
       },
       "additionalProperties": false
@@ -1060,6 +1060,49 @@
               "additionalProperties": true
             }
           },
+          "additionalProperties": false
+        }
+      },
+      "required": ["enabled"],
+      "additionalProperties": false
+    },
+    "nvidiaGPUOperatorDependency": {
+      "type": "object",
+      "description": "NVIDIA GPU Operator dependency and ClusterPolicy configuration",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/triStateEnabled",
+          "description": "Whether to install this dependency: auto (if needed), true (always), false (never)"
+        },
+        "dependencies": {
+          "$ref": "#/definitions/dependencyDeps"
+        },
+        "olm": {
+          "$ref": "#/definitions/olmConfig"
+        },
+        "config": {
+          "type": "object",
+          "description": "ClusterPolicy configuration for this dependency",
+          "properties": {
+            "spec": {
+              "type": "object",
+              "description": "CR spec fields supported by the NVIDIA GPU Operator",
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "dcgmMetrics": {
+          "type": "object",
+          "description": "Product-managed DCGM metrics collection configuration",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "Create the DCGM metrics ConfigMap, ServiceMonitor configuration, and scrape NetworkPolicy"
+            }
+          },
+          "required": ["enabled"],
           "additionalProperties": false
         }
       },

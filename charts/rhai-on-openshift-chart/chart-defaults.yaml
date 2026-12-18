@@ -244,11 +244,53 @@ dependencies:
       targetNamespaces:
       - openshift-nfd
   nvidiaGPUOperator:
+    config:
+      spec:
+        daemonsets:
+          priorityClassName: system-node-critical
+          tolerations:
+          - effect: NoSchedule
+            key: nvidia.com/gpu
+            operator: Exists
+          updateStrategy: RollingUpdate
+        dcgm:
+          enabled: true
+        dcgmExporter:
+          config:
+            name: rhoai-dcgm-metrics
+          enabled: true
+          env:
+          - name: DCGM_EXPORTER_KUBERNETES
+            value: "true"
+          serviceMonitor:
+            additionalLabels:
+              monitoring.opendatahub.io/scrape: "true"
+            enabled: true
+        devicePlugin:
+          enabled: true
+        driver:
+          enabled: true
+          image: driver
+          repository: nvcr.io/nvidia
+          version: 595.91.07
+        gfd:
+          enabled: true
+        migManager:
+          enabled: true
+        nodeStatusExporter:
+          enabled: true
+        operator:
+          defaultRuntime: crio
+        toolkit:
+          enabled: true
+    dcgmMetrics:
+      enabled: false
     dependencies:
       nfd: true
     enabled: auto
     olm:
-      channel: v25.10
+      channel: v26.7
+      installPlanApproval: Manual
       name: gpu-operator-certified
       namespace: nvidia-gpu-operator
       source: certified-operators
@@ -804,5 +846,3 @@ tags:
 trustedCABundle:
   customCABundle: ""
   managementState: Managed
-
-

@@ -108,6 +108,105 @@ Additional configuration is needed to enable TLS for Authorino. This is done in 
    kubectl get authorino authorino -n <kuadrant-namespace> -o jsonpath='{.spec.listener.tls}'
    ```
 
+##### NVIDIA GPU Operator
+
+The NVIDIA GPU Operator is optional. When enabling it, install its dependency
+component and wait for the operator and `ClusterPolicy` CRD before applying the
+GPU Operator configuration. The default Kustomize path allows the ODH collector;
+RHOAI installations should use the RHOAI overlay path:
+
+```bash
+kubectl apply -k dependencies/operators/nvidia-gpu-operator
+# For RHOAI, use this instead:
+kubectl apply -k dependencies/operators/nvidia-gpu-operator-rhoai
+kubectl wait --for=create crd/clusterpolicies.nvidia.com --timeout=5m
+kubectl wait --for=condition=Established crd/clusterpolicies.nvidia.com --timeout=5m
+kubectl apply -k configurations/nvidia-gpu-operator
+```
+
+Use either the Kustomize installation above or the OpenShift Helm chart for a
+cluster. Both paths manage the GPU Operator Namespace, OperatorGroup,
+Subscription, and `gpu-cluster-policy`, so don't apply both paths to the same
+installation. In Helm, setting `dependencies.nvidiaGPUOperator.config: null`
+omits the Helm-managed ClusterPolicy only; the Namespace, OperatorGroup, and
+Subscription still render.
+
+The GPU Operator component owns the `rhoai-dcgm-metrics` ConfigMap in
+`nvidia-gpu-operator`. The supported `v26.7` channel currently installs GPU
+Operator 26.7.3 with DCGM Exporter 4.7.0-4.9.0. Its CSV keeps that release's
+default metric fields while selecting legacy aliases for fields consumed by
+the existing RHOAI recording rules. It includes XID and enables volatile
+single-bit and double-bit ECC totals as gauges. The `gpu-cluster-policy` references this ConfigMap and
+enables its ServiceMonitor with the RHOAI scrape label. The component limits ingress to port 9400 from the ODH collector. The RHOAI
+Kustomize overlay replaces that peer with the RHOAI collector, so each install
+allows only its own monitoring namespace. For custom monitoring namespaces,
+update the corresponding selector.
+Do not add the raw clock-event bitmask field to this CSV; the exporter rejects
+it. Keep the component and configuration in the same GitOps source so a fresh
+install or reconciliation restores the ConfigMap before the ClusterPolicy
+references it.
+
+GPU Operator InstallPlans require manual approval in both the Kustomize and
+Helm installation paths. Fresh installs therefore require approval of the
+initial InstallPlan. For an existing installation on GPU Operator `v25.10.x`,
+stage the upgrade through `v26.3.x` before moving to `v26.7`, while retaining the
+currently installed DCGM configuration during the intermediate upgrade:
+
+- For Kustomize-managed installs, temporarily set the Subscription channel to
+  `v26.3` in the GitOps source and apply only the GPU Operator dependency.
+- For Helm-managed installs, use the currently deployed chart with a temporary
+  `dependencies.nvidiaGPUOperator.olm.channel: v26.3` values override. Keep the
+  existing chart version and DCGM configuration during this intermediate step.
+
+Approve the `v26.3` InstallPlan if it is pending, then wait for the `v26.3.x`
+ClusterServiceVersion to reach `Succeeded` and the ClusterPolicy to become
+ready. After that, apply the `v26.7` Subscription and updated DCGM configuration
+from this release, and approve the `v26.7` InstallPlan. Do not approve a direct
+`v25.10.x` to `v26.7` InstallPlan. For GitOps-managed clusters, apply the
+intermediate `v26.3` state from the source of truth before syncing the final
+`v26.7` state.
+
+To review and approve an InstallPlan:
+
+```bash
+oc get installplan -n nvidia-gpu-operator
+oc patch installplan <installplan-name> -n nvidia-gpu-operator \
+  --type merge -p '{"spec":{"approved":true}}'
+```
+
+The OpenShift Helm chart renders a ClusterPolicy when it installs the GPU
+Operator, because the operator needs that policy to deploy its GPU operands.
+The separate product DCGM scrape configuration is opt-in with
+`dependencies.nvidiaGPUOperator.dcgmMetrics.enabled: true`. This setting is on
+in the AI Grid inference profile and the all-components-managed example. It
+renders the `ClusterPolicy` settings and ConfigMap in the configured GPU
+Operator namespace, plus a NetworkPolicy allowing port 9400 from that install's
+`data-science-collector`. Generic chart installs leave the custom scrape config
+off until selected. Override
+`dependencies.nvidiaGPUOperator.config.spec.dcgmExporter` to customize the
+operator settings.
+
+The CSV is based on the DCGM Exporter defaults from the image bundled with the
+supported GPU Operator release. The updater keeps the current RHOAI metric
+names where DCGM 4.7 introduced renamed fields, and it configures the volatile
+ECC totals as gauges so the OpenTelemetry Prometheus path preserves their
+canonical metric names. When updating the supported GPU Operator release,
+identify the exact DCGM Exporter image in that release and refresh both
+manifests from its default CSV:
+
+```bash
+scripts/update-dcgm-metrics.sh "$EXPORTER_IMAGE"
+```
+
+Set `EXPORTER_IMAGE` to the exact `nvcr.io/nvidia/k8s/dcgm-exporter` tag or
+digest used by the supported release. The script requires Podman or Docker and
+Python 3, extracts the image's default CSV, preserves its default fields,
+applies the known RHOAI compatibility aliases and ECC gauge definitions, and
+updates the Kustomize and Helm copies. Review the resulting diff as part of the
+release update; do not use the mutable `latest` tag. It stops without changing
+the files if an expected field or XID alias is missing, so an exporter field
+change gets reviewed explicitly.
+
 ##### MariaDB Operator
 
 MariaDB operator is an optional dependency in case the user is planning to use TrustyAI with Database mode.

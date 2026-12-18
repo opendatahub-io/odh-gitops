@@ -680,53 +680,62 @@ dependencies:
   nvidiaGPUOperator:
     # -- Enable GPU operator: auto (if needed), true (always), false (never)
     enabled: auto
+    # -- Enable the product DCGM metrics configuration. Opt in for supported GPU profiles.
+    dcgmMetrics:
+      enabled: false
     # -- Dependencies required by GPU operator
     dependencies:
       nfd: true
     olm:
-      channel: v25.10
+      channel: v26.7
+      # -- Require explicit approval for GPU Operator installation and upgrades.
+      installPlanApproval: Manual
       name: gpu-operator-certified
       namespace: nvidia-gpu-operator
       source: certified-operators
       targetNamespaces:
         - nvidia-gpu-operator
-    # config:
-    #   # -- ClusterPolicy CR spec (user must configure based on their requirements)
-    #   # -- See https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/index.html
-    #   spec:
-    #     # Example configuration (uncomment and modify as needed):
-    #     operator:
-    #       defaultRuntime: crio
-    #     daemonsets:
-    #       priorityClassName: system-node-critical
-    #       tolerations:
-    #         - key: nvidia.com/gpu
-    #           operator: Exists
-    #           effect: NoSchedule
-    #       updateStrategy: RollingUpdate
-    #     driver:
-    #       enabled: true
-    #       repository: nvcr.io/nvidia
-    #       image: driver
-    #       version: "580.65.06"
-    #     toolkit:
-    #       enabled: true
-    #     devicePlugin:
-    #       enabled: true
-    #     dcgm:
-    #       enabled: true
-    #     dcgmExporter:
-    #       enabled: true
-    #       # GPU Operator certified channel v25.10 pod mapping.
-    #       env:
-    #         - name: DCGM_EXPORTER_KUBERNETES
-    #           value: "true"
-    #     gfd:
-    #       enabled: true
-    #     migManager:
-    #       enabled: true
-    #     nodeStatusExporter:
-    #       enabled: true
+    # -- ClusterPolicy required by the GPU Operator to deploy GPU operands. This policy is rendered when the dependency is installed.
+    config:
+      spec:
+        operator:
+          defaultRuntime: crio
+        daemonsets:
+          priorityClassName: system-node-critical
+          tolerations:
+            - key: nvidia.com/gpu
+              operator: Exists
+              effect: NoSchedule
+          updateStrategy: RollingUpdate
+        driver:
+          enabled: true
+          repository: nvcr.io/nvidia
+          image: driver
+          version: "595.91.07"
+        toolkit:
+          enabled: true
+        devicePlugin:
+          enabled: true
+        dcgm:
+          enabled: true
+        dcgmExporter:
+          enabled: true
+          serviceMonitor:
+            enabled: true
+            additionalLabels:
+              monitoring.opendatahub.io/scrape: "true"
+          config:
+            name: rhoai-dcgm-metrics
+          # Enable DCGM Exporter's Kubernetes pod mapping.
+          env:
+            - name: DCGM_EXPORTER_KUBERNETES
+              value: "true"
+        gfd:
+          enabled: true
+        migManager:
+          enabled: true
+        nodeStatusExporter:
+          enabled: true
 
 # =============================================================================
 # AI GRID - Managed runtime subcharts vendored from github.com/praxis-proxy/grid.

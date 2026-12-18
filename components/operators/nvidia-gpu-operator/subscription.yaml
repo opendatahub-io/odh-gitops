@@ -4,8 +4,8 @@ metadata:
   name: gpu-operator-certified
   namespace: nvidia-gpu-operator
 spec:
-  channel: v25.10
-  installPlanApproval: Automatic
+  channel: v26.7
+  installPlanApproval: Manual
   name: gpu-operator-certified
   source: certified-operators
   sourceNamespace: openshift-marketplace

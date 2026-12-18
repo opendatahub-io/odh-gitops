@@ -50,7 +50,16 @@ EOF
 helm template chart-defaults "${tmp_dir}/chart" \
     --set skipCrdCheck=false \
     --show-only templates/zz-chart-defaults.yaml \
-    | sed '1,2d' > "${tmp_dir}/chart-defaults.yaml"
+    | sed '1,2d' \
+    | awk '
+        {
+            lines[NR] = $0
+            if ($0 ~ /[^[:space:]]/) last = NR
+        }
+        END {
+            for (i = 1; i <= last; i++) print lines[i]
+        }
+    ' > "${tmp_dir}/chart-defaults.yaml"
 
 if [[ "${check}" == "true" ]]; then
     if ! cmp -s "${tmp_dir}/chart-defaults.yaml" "${defaults_file}"; then

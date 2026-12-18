@@ -1,0 +1,18 @@
+{{- include "rhoai-dependencies.applyProfileValues" . -}}
+{{- $dep := .Values.dependencies.nvidiaGPUOperator -}}
+{{- $shouldInstall := include "rhoai-dependencies.shouldInstall" (dict "dependencyName" "nvidiaGPUOperator" "dependency" $dep "root" $) -}}
+{{- $configName := dig "config" "spec" "dcgmExporter" "config" "name" "" $dep -}}
+{{- $dcgmMetricsEnabled := dig "dcgmMetrics" "enabled" false $dep -}}
+{{- if and (eq $shouldInstall "true") $dcgmMetricsEnabled (eq $configName "rhoai-dcgm-metrics") }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rhoai-dcgm-metrics
+  namespace: {{ $dep.olm.namespace | default "nvidia-gpu-operator" }}
+  labels:
+    {{- include "rhoai-dependencies.labels" . | nindent 4 }}
+data:
+  dcgm-metrics.csv: |-
+{{- $metrics := .Files.Get "files/dcgm-metrics.csv" | trimSuffix "\n" -}}
+{{- regexReplaceAll "(?m)^ +$" (nindent 4 $metrics) "" }}
+{{- end }}
