@@ -273,6 +273,13 @@ hub's gateway ConfigMap. The profile defaults render the upstream gateway status
 configure routing before using it for inference. Removal does not delete externally supplied
 ConfigMaps or Secrets, or resources retained by upstream Helm hooks/retention policies.
 
+When AI Grid monitoring is enabled, the chart also applies
+`dashboard-6-ai-grid-routing-admin` in the configured monitoring namespace. On COO 1.5.7
+and later, grant the Helm or GitOps sync identity `create`, `update`, and `delete` on
+`persesdashboards.authorization.observability.openshift.io` in that namespace, in addition
+to its native `perses.dev` access. Keep the grant through pruning or uninstall. See
+[COO custom resource authorization](https://github.com/rhobs/observability-operator/blob/release-coo-1.5/docs/user-guides/cr-authorization.md).
+
 The gateway and enrollment charts are version `0.3.2`, vendored from `praxis-proxy/grid` tag `v0.3.2`.
 The vendored grid-enrollment keeps only mode external, which Grid hubs install standalone as
 grid-bootstrap. The update script drops the enrollment service, its database and invites, and
