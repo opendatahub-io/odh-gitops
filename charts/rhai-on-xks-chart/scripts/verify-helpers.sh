@@ -50,7 +50,7 @@ if [[ -z "${PROVIDER_CRDS[$CLOUD_PROVIDER]+_}" ]]; then
 fi
 
 KE_KIND="${PROVIDER_KE_KIND[$CLOUD_PROVIDER]}"
-KE_NAME="default-${CLOUD_PROVIDER}kubernetesengine"
+KE_NAME="default-${KE_KIND}"
 KE_CRD="${PROVIDER_CRDS[$CLOUD_PROVIDER]}"
 CM_NS="rhai-cloudmanager-system"
 PROV_PREFIX="${CLOUD_PROVIDER}.kubernetesEngine.spec.dependencies"
